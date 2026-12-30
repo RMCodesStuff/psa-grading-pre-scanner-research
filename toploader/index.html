@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Toploader</title>
-<meta name="claude:search" content="A trading card collection tracker, like Collectr or Card Ladder. Add sports, Pokemon and Star Wars cards by photo or by typing, and see what each one is worth, what it cost and what would be left after selling fees. It has a binder view, a profit and loss page with spending by month, set checklists and a want list.">
+<meta name="claude:search" content="A trading card collection tracker, like Collectr or Card Ladder. Add sports, Pokemon and Star Wars cards by photo or by typing, and see what each one is worth, what it cost and what would be left after selling fees. A check page turns one photo of a card into its likely grade and value. It has a binder view, a profit and loss page with spending by month, set checklists and a want list.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="artifact-thumbnail" href="thumb.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -184,6 +184,8 @@ button.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface)
 .big-value { font: 800 clamp(46px, 9vw, 76px)/.95 var(--f-display); letter-spacing: .01em; margin: 8px 0 6px; font-variant-numeric: tabular-nums; }
 .score-sub { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 14px; }
 .score-sub strong { color: var(--ink); font-weight: 600; }
+.score-sub strong.gain { color: var(--gain); }
+.score-sub strong.loss { color: var(--loss); }
 .spark { width: 100%; height: 70px; margin-top: 14px; display: block; overflow: visible; }
 .spark .area { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
 .spark .line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
@@ -478,13 +480,58 @@ button.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface)
 .ck-big small { color: var(--muted); font-size: 12.5px; }
 .ck-big.main { border-color: var(--accent); box-shadow: inset 0 -4px 0 var(--accent); }
 .ck-verdict { margin: 14px 0 0; font-weight: 600; }
+.ck-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+label:has(> .ck-file) { position: relative; cursor: pointer; }
+label:has(> .ck-file:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ck-drop.main { padding: 40px 16px; border-color: var(--accent); background: var(--accent-soft); }
+.ck-drop.main .ic { width: 40px; height: 40px; color: var(--accent); }
+.ck-drop-t { display: grid; gap: 4px; }
+.ck-drop-t b { font-size: 19px; }
+.ck-h1 { font-size: 26px; margin-bottom: 12px; }
+.ck-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin: 0; font-size: 14px; }
+.ck-links a, .ck-out { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--accent); font-size: 14px; font-weight: 600; }
+.ck-out .ic { width: 14px; height: 14px; }
+.ck-past { grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; }
+.ck-past .ck-links { grid-column: 1 / -1; padding-left: 60px; }
+.ck-open { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ck-open .ck-deal-t b { white-space: normal; }
+/* the answer to one photo: the card, its likely grade, what it's worth */
+.ck-ans { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); }
+.ck-who { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; align-items: center; }
+.ck-who > img, .ck-who > .ck-ph { width: 72px; height: 100px; object-fit: cover; border-radius: 6px; background: var(--surface-2); }
+.ck-who h2 { overflow-wrap: anywhere; }
+.ck-who p { margin: 4px 0 0; font-size: 14px; }
+.ck-link { min-height: 36px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.ck-fix { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.ck-fix .input { font-size: 16px; }
+.ck-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ck-tile { display: grid; align-content: start; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); min-width: 0; }
+.ck-tile.grade { grid-column: 1 / -1; border-color: var(--accent); background: var(--accent-soft); }
+.ck-tile.guess { border-style: dashed; }
+.ck-tiles.slab .ck-tile { grid-column: auto; }
+.ck-tile > span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.ck-tile > b { font: 700 34px/1.1 var(--f-display); overflow-wrap: anywhere; }
+.ck-tile.grade > b { font-size: 46px; }
+.ck-tile > b.none { font-size: 24px; color: var(--muted); }
+.ck-tile small, .ck-wait small { font-size: 13px; color: var(--muted); }
+.ck-ans .warn-text, .ck-tile small.warn-text { color: var(--warn); }
+.ck-flag { margin: 0; font-size: 14px; color: var(--loss); }
+.ck-wait { display: grid; gap: 8px; padding: 6px 0; }
+.thinking.plain { padding: 0; border: 0; background: none; }
+.ck-acts .btn { min-height: 44px; }
+.ck-more { margin-top: 20px; border-top: 1px solid var(--line); }
+.ck .fold-body > .section > .section-head > h3 { display: block; }
+.ck .fold-body > .section { margin-top: 24px; }
+.ck-scan { position: fixed; left: 0; top: 0; width: 390px; height: 700px; border: 0; opacity: 0; pointer-events: none; z-index: -1; }
+@media (min-width: 720px) { .ck-tiles:not(.slab) { grid-template-columns: 1.3fr 1fr 1fr; } .ck-tile.grade { grid-column: auto; } }
+@media (max-width: 420px) { .ck-fix { grid-template-columns: minmax(0, 1fr); } .ck-acts .btn { flex: 1 1 auto; } }
 .ck-deals { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ck-deal { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .ck-deal.on { border-color: var(--accent); }
 .ck-deal img, .ck-deal .ck-ph { width: 48px; height: 66px; object-fit: cover; border-radius: 5px; background: var(--surface-2); }
 .ck-deal-t { display: grid; gap: 2px; min-width: 0; }
 .ck-deal-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 560px) { .ck-deal { grid-template-columns: 44px minmax(0, 1fr); } .ck-deal .btn-row { grid-column: 1 / -1; } .ck-grid .field.wide { grid-column: auto; } .ck-big b { font-size: 24px; } }
+@media (max-width: 560px) { .ck-deal:not(.ck-past) { grid-template-columns: 44px minmax(0, 1fr); } .ck-deal .btn-row { grid-column: 1 / -1; } .ck-grid .field.wide { grid-column: auto; } .ck-big b { font-size: 24px; } }
 .grade-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
 .grade-table th, .grade-table td { padding: 7px 8px; border-bottom: 1px solid var(--line-2); text-align: right; }
 .grade-table th:first-child, .grade-table td:first-child { text-align: left; }
@@ -563,7 +610,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 
 /* ---------- toast + dock ---------- */
 .toast { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); bottom: calc(24px + var(--dock-h) + env(safe-area-inset-bottom, 0px));
-  background: var(--ink); color: var(--surface); padding: 11px 16px; border-radius: 12px; box-shadow: var(--shadow-lg); font-weight: 600; font-size: 14px; max-width: calc(100vw - 32px); display: flex; gap: 12px; align-items: center; }
+  background: var(--ink); color: var(--surface); padding: 11px 16px; border-radius: 12px; box-shadow: var(--shadow-lg); font-weight: 600; font-size: 14px; width: max-content; max-width: min(460px, calc(100vw - 32px)); display: flex; gap: 12px; align-items: center; }
 .toast button { background: none; border: 0; color: inherit; text-decoration: underline; font-weight: 700; cursor: pointer; padding: 0; }
 .dock { display: none; }
 #fb-auth { top: auto !important; bottom: calc(14px + var(--dock-h) + env(safe-area-inset-bottom, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); right: auto !important; }
@@ -604,6 +651,30 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; }
 }
+
+/* deliveries, offers, opened boxes */
+.pick-list { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.pick { display: grid; grid-template-columns: auto 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 12px; }
+.pick + .pick { border-top: 1px solid var(--line-2); }
+label.pick { cursor: pointer; }
+label.pick:has(input:checked) { background: var(--accent-soft); }
+.pick input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.pick .th { width: 40px; }
+div.pick { grid-template-columns: minmax(0, 1fr) auto; }
+div.pick .pick-t .note { white-space: normal; }
+.pick .cand-open { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.pick-t { min-width: 0; }
+.pick-t b, .pick-t .note { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick .th { aspect-ratio: 5 / 7; border-radius: 4px; overflow: hidden; background: var(--surface-2); position: relative; display: block; }
+.pick .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pick .drawn { border-width: 3px; padding: 3px; }
+.pick .drawn > :not(.d-art) { display: none; }
+.pick .drawn .d-art span { font-size: 16px; }
+.sub-h { margin: 20px 0 8px; font: 600 15px/1.3 var(--f-body); }
+.offer { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface-2); }
+.offer > div { display: grid; gap: 2px; align-content: start; }
+.offer b { font: 700 24px/1.1 var(--f-display); }
+.box-table td:first-child { overflow-wrap: anywhere; }
 
 /* market history */
 .mkt .section-head { flex-wrap: wrap; gap: 8px; }
@@ -664,6 +735,61 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .spend-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line-2); }
 .spend-cap label { font-weight: 600; font-size: 14px; }
 .spend-cap .input { width: 120px; }
+
+/* ---------- price check ---------- */
+.pc { display: grid; gap: 14px; max-width: 640px; margin: 0 auto; }
+.pc p { margin: 0; }
+.pc-top { display: grid; gap: 6px; font-size: 14px; }
+.pc-top strong { font: 700 20px/1.1 var(--f-display); }
+.pc-bar { height: 5px; border-radius: 3px; overflow: hidden; background: var(--line); }
+.pc-bar span { display: block; height: 100%; background: var(--accent); }
+.pc-card { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; align-items: start; }
+.pc-th { aspect-ratio: 5 / 7; border-radius: 5px; overflow: hidden; background: var(--surface-2); position: relative; }
+.pc-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pc-th.contain img { object-fit: contain; }
+.pc-th .drawn { border-width: 3px; padding: 3px; }
+.pc-th .drawn > :not(.d-art) { display: none; }
+.pc-main { display: grid; gap: 4px; min-width: 0; }
+.pc-main h3 { font-size: 20px; overflow-wrap: anywhere; outline: none; }
+.pc-v strong { font: 800 30px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.pc-why { font-size: 14px; font-weight: 600; }
+.pc-note { overflow-wrap: anywhere; }
+.pc-note summary { display: flex; align-items: center; min-height: 44px; margin: -8px 0; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--accent); }
+.pc-note[open] summary { margin-bottom: 0; }
+.pc .links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pc form { display: grid; gap: 10px; }
+.pc-fields { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+.pc .btn, .pc .input { min-height: 44px; }
+.pc-fields input.input { font-size: 17px; }
+.pc-fields .input[aria-invalid] { border-color: var(--loss); }
+.pc-err { font-size: 14px; font-weight: 600; }
+.pc-err:empty, .pc-err:empty + div:empty, .pc-err + div:empty { display: none; }
+.pc .btn-row .btn { flex: 1 1 auto; padding: 8px 12px; }
+.pc-end { display: grid; gap: 10px; justify-items: start; padding: 12px 0; }
+.pc-end h3 { font-size: 24px; }
+.pc-end .btn { margin-top: 6px; }
+@media (min-width: 640px) { .pc .links { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* the message with its Undo goes above the sheet here, so it never covers the buttons of the next card */
+.sheet:has(.pc) .toast { bottom: auto; top: calc(10px + env(safe-area-inset-top, 0px)); }
+
+/* exits */
+.exs { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.ex { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ex-top { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; align-items: center; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.ex-top .th { width: 46px; aspect-ratio: 5 / 7; border-radius: 4px; overflow: hidden; background: var(--surface-2); position: relative; display: block; }
+.ex-top .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ex-top .drawn { border-width: 3px; padding: 3px; }
+.ex-top .drawn > :not(.d-art) { display: none; }
+.ex-top .drawn .d-art span { font-size: 16px; }
+.ex-nums, .ex-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ex-nums small, .ex-trio small { display: block; font-size: 12px; color: var(--muted); }
+.ex-nums b { font: 700 22px/1.15 var(--f-display); font-variant-numeric: tabular-nums; }
+.ex-trio b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.ex p { margin: 0; }
+.ex-line { font-size: 14px; }
+.ex-plan { display: grid; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line-2); font-size: 13.5px; }
+.ex-plan .ex-h { font-weight: 600; font-size: 13px; }
+.ex-plan .btn.sm { min-height: 44px; }
 
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -777,7 +903,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     return hit || titleCase(w);
   }
   var CONDITIONS = ['Mint', 'Near Mint', 'Excellent', 'Very Good', 'Good', 'Poor'];
-  var VALUE_SOURCES = ['eBay sold', '130point', 'PSA Auction Prices', 'SportsCardsPro', 'TCGplayer', 'PriceCharting', 'Cardmarket', 'Card show', 'Claude estimate', 'Other'];
+  var VALUE_SOURCES = ['eBay sold', '130point', 'PSA Auction Prices', 'SportsCardsPro', 'TCGplayer', 'PriceCharting', 'Cardmarket', 'Card Ladder', 'Card show', 'Claude estimate', 'Other'];
 
   // [phrase, brand, set]: longest phrases first so "topps chrome update" wins over "topps".
   var PRODUCTS = [
@@ -2251,6 +2377,14 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     var old = parseInt(c && c.year, 10) < 2010;
     return old ? { '10': 0, '9': 0.3, '8': 0.35, '7': 0.35 } : { '10': 0, '9': 0.65, '8': 0.25, '7': 0.1 };
   }
+  // A PSA 10 price from a guide with fewer than three recent sales behind it: {n}, else null. A guide keeps showing its
+  // last number when nothing sells, and one odd sale can move it many times over. A saved price with no count means the
+  // price refresh found no recent sales; sales medians and prices the owner typed are fine as they are.
+  function thinTen(c, ten) {
+    if (!ten || /sales|sold/i.test(ten.src) || !/pricecharting|sportscardspro/i.test(ten.src)) return null;
+    var saved = cleanGrades(c && c.grades)['10'], n = ten.n || (saved && saved.n) || 0;
+    return n < 3 ? { n: n } : null;
+  }
   // The whole grading decision for a raw card from what is saved on it: null without a raw value and PSA 9 and 10 prices.
   // o: { now, table, bulk, ship (per card) }. A card without a scan has no chances, so only the break-even chance counts.
   function gradePlan(c, o) {
@@ -2266,7 +2400,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     });
     var lvl = addFees(rows, o.table, o.bulk), m = gradeMath(rows, raw, ship);
     var ten = rows[0], out = { m: m, raw: inp.raw, ten: inp.vals['10'], nine: inp.vals['9'], filled: filled, level: lvl, ship: ship, scanned: !!pg,
-      up: ten.f > lvl.fee ? { name: ten.lvl, fee: ten.f } : null, odd: ten.v > 100 * rows[1].v };
+      up: ten.f > lvl.fee ? { name: ten.lvl, fee: ten.f } : null, odd: ten.v > 100 * rows[1].v, thin: thinTen(c, inp.vals['10']) };
     // the same decision when the card is sold either way, with eBay's fee on both sides
     out.sold = round2(m.rows.reduce(function (a, x) { return a + x.p * (x.v - saleFee('eBay', x.v)); }, 0) - m.fees - (raw - saleFee('eBay', raw)));
     return out;
@@ -2347,7 +2481,209 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     var v = num(c.value) || 0, d = str(c.valueAt).slice(0, 10);
     return !c.example && v >= (min == null ? 5 : min) && (!d || d < addDays(today, -(days || 14)));
   }
+  // ---------- price check ----------
+  // What the owner said about a card's price: c.checkedAt, the day they called it still right, and c.noCheckTil, the
+  // day a card they called not worth checking may come up again.
+  function cleanChecks(o) {
+    var out = {};
+    ['checkedAt', 'noCheckTil'].forEach(function (k) { var d = str(o && o[k]).slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(d)) out[k] = d; });
+    return out;
+  }
+  // The cards whose value is soft: a Claude estimate, the price paid, or a price gone old (isStale), worth `min` or more
+  // each, highest value x copies first. A card called still right stays out for `days`, unless its value changed since.
+  // split is every card's value by what it rests on, and adds up to totals(cards).value.
+  function priceQueue(cards, today, opts) {
+    opts = opts || {};
+    var min = opts.min == null ? 5 : opts.min, days = opts.days || 14;
+    var out = { cards: [], count: 0, value: 0, split: { market: 0, estimate: 0, paid: 0, total: 0 } };
+    (cards || []).forEach(function (c) {
+      if (c.example) return;
+      var v = num(c.value) || 0, total = v * qtyOf(c), src = str(c.valueSrc), ck = cleanChecks(c);
+      var soft = src === 'Claude estimate' ? 'estimate' : src === 'Purchase price' ? 'paid' : '';
+      out.split[soft || 'market'] += total;
+      out.split.total += total;
+      var reason = soft || (isStale(c, today, days, min) ? 'old' : '');
+      if (!reason || v < min) return;
+      if (ck.noCheckTil && today < ck.noCheckTil) return;
+      if (ck.checkedAt && ck.checkedAt >= str(c.valueAt).slice(0, 10) && daysBetween(ck.checkedAt, today) < days) return;
+      out.cards.push({ card: c, id: c.id, reason: reason, value: v, total: total });
+      out.value += total;
+    });
+    out.cards.sort(function (a, b) { return b.total - a.total || (str(a.id) < str(b.id) ? -1 : 1); });
+    out.count = out.cards.length;
+    return out;
+  }
+  // A typed price in dollars and cents, or null for anything that is not an amount above zero.
+  function typedPrice(s) {
+    var t = str(s).replace(/^\$\s*/, '');
+    if (!/^(\d+|\d{1,3}(,\d{3})+)?(\.\d*)?$/.test(t)) return null;
+    var v = num(t);
+    v = v == null ? 0 : round2(v);
+    return v > 0 ? v : null;
+  }
+  // More than 60% away from the card's value, when either price is $20 or more: worth asking about before it is saved.
+  function bigChange(was, now) { var v = num(was); return v != null && Math.max(v, now) >= 20 && round2(Math.abs(now - v)) > round2(v * 0.6); }
   function needsCert(c) { return !!(c.grader && c.category !== 'memorabilia' && !str(c.cert)); }
+
+  // ---------- deliveries ----------
+  // Something bought that has not arrived, from its location ("Shipping to you", "PSA Vault (on its way)").
+  function arrivalOf(c) {
+    var l = str(c && c.location);
+    if (!/\bon (its|the) way\b|\bshipping\b|\bshipped\b|\bin transit\b|\bordered\b/i.test(l)) return null;
+    return { from: l, to: /psa vault/i.test(l) ? 'PSA Vault' : '', since: str(c.paidAt).slice(0, 10) || dayOf(c.at) };
+  }
+
+  // ---------- offers ----------
+  // An offer for one copy: what it leaves after the venue's fee and shipping, against what you paid, what selling at
+  // today's value would leave, and your floor.
+  function checkOffer(c, offer, venue) {
+    var o = num(offer);
+    if (!(o > 0)) return null;
+    var fee = saleFee(venue, o), ship = venue === 'eBay' || venue === 'Whatnot' ? SELL_SHIP : 0, v = num(c.value), paid = num(c.paid), p = cleanSell(c.sell);
+    var r = { fee: fee, ship: ship, net: round2(Math.max(0, o - fee - ship)), pct: v > 0 ? o / v : null, vsPaid: null, vsMarket: null, belowFloor: !!(p && p.floor && o < p.floor) };
+    if (paid != null) r.vsPaid = round2(r.net - paid);
+    if (v > 0) r.vsMarket = round2(r.net - Math.max(0, v - saleFee(venue, v) - ship));
+    return r;
+  }
+  // The price that leaves `net` after the venue's fee and shipping (fees step with price, so search for it).
+  function priceToNet(net, venue) {
+    var ship = venue === 'eBay' || venue === 'Whatnot' ? SELL_SHIP : 0, want = num(net), lo, hi;
+    if (want == null) return null;
+    lo = 0; hi = (want + ship) * 1.4 + 20;
+    for (var i = 0; i < 60; i++) { var mid = (lo + hi) / 2; if (mid - saleFee(venue, mid) - ship >= want) hi = mid; else lo = mid; }
+    return Math.ceil(hi - 0.005);
+  }
+
+  // ---------- exits ----------
+  function quantile(sorted, q) {
+    var i = (sorted.length - 1) * q, lo = Math.floor(i);
+    return sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (i - lo);
+  }
+  // A price people list at: whole dollars, in steps of 5 from $100 and 10 from $1,000.
+  function askRound(v, down) { var step = v >= 1000 ? 10 : v >= 100 ? 5 : 1; return Math.max(1, Math[down ? 'floor' : 'round'](v / step) * step); }
+  // The single sales a selling price can rest on: the last 30 days, at most the newest 30, or the newest 10 of the last
+  // 90 days when that is fewer than 5. Averages do not count, because they hide the spread.
+  function exitSales(c, day) {
+    var all = cleanMarket(c && c.market).filter(function (p) { var n = daysBetween(p.d, day); return p.k !== 'avg' && !p.y && !p.m && n >= 0 && n <= 90; });
+    var month = all.filter(function (p) { return daysBetween(p.d, day) <= 30; });
+    return month.length >= 5 ? { sales: month.slice(-30), days: 30 } : { sales: all.slice(-10), days: 90 };
+  }
+  // One card's way out: what one copy leaves after fees today, against what was paid; the price that gets the money
+  // back and how many recent sales reached it; which way sales are going; and prices to ask, from the
+  // spread of those sales. Nothing is suggested from fewer than 5 sales, or for a raw card that is out for grading.
+  function exitRow(c, day) {
+    var v = num(c.value), e = sellEstimate(c), paid = num(c.paid), q = qtyOf(c);
+    if (v == null || !e) return null;
+    var w = exitSales(c, day), prices = w.sales.map(function (p) { return p.v; }).sort(function (a, b) { return a - b; });
+    var r = { c: c, id: c.id, qty: q, value: v, total: round2(v * q), venue: e.venue, net: e.net, paid: paid, gain: paid != null ? round2(e.net - paid) : null,
+      breakEven: paid > 0 ? priceToNet(paid, e.venue) : null, n: prices.length, days: w.days, reached: null, change: null, since: null, suggest: null, out: gradingStage(c) === 'out', plan: cleanSell(c.sell), signal: sellSignal(c) };
+    var atLeast = function (x) { return prices.filter(function (p) { return p >= x; }).length; };
+    if (r.breakEven != null && prices.length >= 5) r.reached = atLeast(r.breakEven);
+    var singles = cleanMarket(c.market).filter(function (p) { return p.k !== 'avg' && !p.y && !p.m; });
+    var span = function (a, b) { return singles.filter(function (p) { var n = daysBetween(p.d, day); return n >= a && n < b; }).map(function (p) { return p.v; }); };
+    var now = span(0, 30), was = span(30, 60), fresh = w.sales;
+    if (now.length >= 3 && was.length >= 3) r.change = Math.round((median(now) / median(was) - 1) * 1000) / 1000;
+    // cards that sell daily have only a week or two stored: the newer half of those sales against the older half
+    var half = w.sales.length >> 1;
+    if (w.sales.length >= 10) {
+      var a = w.sales.slice(0, half), b = w.sales.slice(half), val = function (p) { return p.v; };
+      var turn = Math.round((median(b.map(val)) / median(a.map(val)) - 1) * 1000) / 1000;
+      if (r.change == null) { r.change = turn; r.since = w.sales[0].d; }
+      if (turn <= -0.05 && b.length >= 8) fresh = b; // prices are dropping: ask from the newer half only
+    }
+    if (prices.length >= 5 && !r.out) {
+      var f = fresh.map(function (p) { return p.v; }).sort(function (x, y) { return x - y; });
+      var s = { list: askRound(quantile(f, 0.8), true), accept: askRound(median(f)), floor: askRound(quantile(f, 0.25)) };
+      s.accept = Math.min(s.accept, s.list); s.floor = Math.min(s.floor, s.accept);
+      var hit = function (x) { return f.filter(function (p) { return p >= x; }).length; };
+      s.n = f.length; s.from = fresh[0].d; s.to = fresh[fresh.length - 1].d; s.reachedList = hit(s.list); s.reachedAccept = hit(s.accept);
+      s.wide = !c.grader && !c.sealed && s.list >= s.floor * 1.5;
+      r.suggest = s;
+    }
+    return r;
+  }
+  // Every card worth `min` or more a copy, or with a sell plan, highest total first; what the listed cards leave after
+  // fees against what they cost; and the rest as one sum.
+  function exitPlan(cards, day, opts) {
+    var min = opts && opts.min != null ? opts.min : 50;
+    var out = { rows: [], min: min, value: 0, net: 0, basis: 0, gain: 0, noBasis: 0, rest: { count: 0, value: 0, net: 0 } };
+    (cards || []).forEach(function (c) {
+      if (c.example) return;
+      var r = exitRow(c, day);
+      if (!r) return;
+      if (r.value < min && !r.plan) { out.rest.count += r.qty; out.rest.value += r.total; out.rest.net += r.net * r.qty; return; }
+      out.rows.push(r);
+      out.value += r.total; out.net += r.net * r.qty;
+      if (r.paid != null) { out.basis += r.paid * r.qty; out.gain += r.gain * r.qty; } else out.noBasis += r.qty;
+    });
+    ['value', 'net', 'basis', 'gain'].forEach(function (k) { out[k] = round2(out[k]); });
+    out.rest.value = round2(out.rest.value); out.rest.net = round2(out.rest.net);
+    out.rows.sort(function (a, b) { return b.total - a.total || (str(a.id) < str(b.id) ? -1 : 1); });
+    return out;
+  }
+  // How a category's value splits by when the cards were made, and its largest single card.
+  function eraMix(cards, category, year) {
+    var by = [['new', year + ' cards'], ['recent', '2020 to ' + (year - 1)], ['mid', '2004 to 2019'], ['old', '2003 and older'], ['none', 'No year entered']].map(function (x) { return { k: x[0], label: x[1], value: 0, count: 0 }; });
+    var total = 0, top = null;
+    (cards || []).forEach(function (c) {
+      if (c.example || c.category !== category) return;
+      var v = (num(c.value) || 0) * qtyOf(c), y = parseInt(c.year, 10);
+      var g = by[!y ? 4 : y >= year ? 0 : y >= 2020 ? 1 : y >= 2004 ? 2 : 3];
+      g.value += v; g.count += qtyOf(c); total += v;
+      if (v > 0 && (!top || v > top.value)) top = { c: c, value: v };
+    });
+    by.forEach(function (g) { g.value = round2(g.value); g.share = total > 0 ? g.value / total : 0; });
+    return { total: round2(total), groups: by.filter(function (g) { return g.value > 0; }), top: top ? { c: top.c, value: round2(top.value), share: total > 0 ? top.value / total : 0 } : null };
+  }
+
+  // ---------- opened boxes ----------
+  // A box's cost shared over what came out of it, in whole cents that add up exactly. Items: [{value, qty}]; by value,
+  // or evenly per copy when `even` or nothing has a value. Returns each item's total share.
+  function splitCost(cost, items, even) {
+    var total = Math.round((num(cost) || 0) * 100), w = (items || []).map(function (x) { return even ? qtyOf(x) : (num(x.value) || 0) * qtyOf(x); });
+    var sum = w.reduce(function (a, b) { return a + b; }, 0);
+    if (!w.length) return [];
+    if (!sum) { w = items.map(qtyOf); sum = w.reduce(function (a, b) { return a + b; }, 0); }
+    var exact = w.map(function (x) { return total * x / sum; }), out = exact.map(Math.floor);
+    var left = total - out.reduce(function (a, b) { return a + b; }, 0);
+    exact.map(function (x, i) { return [x - out[i], i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, left).forEach(function (x) { out[x[1]]++; });
+    return out.map(function (x) { return x / 100; });
+  }
+  // {id, name, cost, at}: the opened product a card was pulled from.
+  function cleanBox(o) {
+    if (!o || !str(o.id) || !str(o.name)) return null;
+    var b = { id: str(o.id).slice(0, 80), name: str(o.name).slice(0, 160) }, c = num(o.cost);
+    if (c != null && c >= 0) b.cost = round2(c);
+    if (str(o.at)) b.at = str(o.at).slice(0, 10);
+    return b;
+  }
+  // Every opened product: what it cost against what its pulls are worth now, or sold for.
+  function openedBoxes(cards, sales) {
+    var by = {};
+    function put(b) { b = cleanBox(b); if (!b) return null; return by[b.id] || (by[b.id] = { box: b, cards: [], sold: [], value: 0, net: 0 }); }
+    (cards || []).forEach(function (c) { var g = put(c.box); if (g) { g.cards.push(c); g.value += (num(c.value) || 0) * qtyOf(c); } });
+    (sales || []).forEach(function (s) { var g = put(s.prior && s.prior.box); if (g) { g.sold.push(s); g.net += num(s.net) || 0; } });
+    return Object.keys(by).map(function (k) {
+      var g = by[k]; g.value = round2(g.value); g.net = round2(g.net);
+      g.diff = g.box.cost != null ? round2(g.value + g.net - g.box.cost) : null;
+      return g;
+    }).sort(function (a, b) { return str(a.box.at) < str(b.box.at) ? 1 : -1; });
+  }
+  // One pull typed on a line: "Mandibuzz 145 $7.34". A price is its value; a bare last number is the card number.
+  function parsePull(line, box) {
+    var s = str(line).replace(/^[-*•\d]+[.)]\s+|^[-*•]\s*/, ''), value = null, variant = '';
+    s = s.replace(/\$\s*(\d[\d,]*(?:\.\d{1,2})?)/, function (m, n) { value = num(n.replace(/,/g, '')); return ' '; });
+    s = s.replace(/\b(master|pok[eé]|love|friend|quick|dusk) ?ball\b(?:\s+(?:pattern|reverse|foil|holo))*/i, function (m) { variant = titleCase(m.trim()); return ' '; });
+    s = s.replace(/\s+/g, ' ').trim();
+    if (!/[#/]/.test(s)) s = s.replace(/\s(\d{1,3}[a-z]?)$/i, ' #$1');
+    if (!s) return null;
+    var c = cleanCard(Object.assign({ category: box && box.category }, parseQuick(s, { category: box && box.category })));
+    if (!c.name) return null;
+    if (box) { c.category = box.category || c.category; ['set', 'brand', 'year'].forEach(function (k) { if (!c[k] && box[k]) c[k] = box[k]; }); }
+    if (variant) c.variant = c.variant ? c.variant + ', ' + variant : variant;
+    if (value != null) c.value = value;
+    return c;
+  }
 
   function makeId(prefix) {
     return (prefix || 'c') + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -2371,10 +2707,12 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     checklistProgress: checklistProgress, checklistUrl: checklistUrl, checklistLinks: checklistLinks, numSort: numSort, rowKey: rowKey,
     prepStarWars: prepStarWars, applyStarWars: applyStarWars, SEALED_TYPES: SEALED_TYPES, sealedTypes: sealedTypes, sealedType: sealedType,
     SALE_VENUES: SALE_VENUES, saleFee: saleFee, makeSale: makeSale, afterSale: afterSale, pnl: pnl, pnlSeries: pnlSeries,
-    dayOf: dayOf, sellEstimate: sellEstimate, afterFees: afterFees, spending: spending,
+    dayOf: dayOf, sellEstimate: sellEstimate, exitRow: exitRow, exitPlan: exitPlan, eraMix: eraMix, afterFees: afterFees, spending: spending,
     PSA_FEES: PSA_FEES, PSA_FEES_AT: PSA_FEES_AT, feeTable: feeTable, psaLevel: psaLevel, addFees: addFees, guessOdds: guessOdds, gradePlan: gradePlan,
     cleanGrading: cleanGrading, gradingStage: gradingStage, addDays: addDays, addBizDays: addBizDays, daysBetween: daysBetween,
     cleanSell: cleanSell, sellSignal: sellSignal, duplicates: duplicates, dupKey: dupKey, isStale: isStale, needsCert: needsCert,
+    cleanChecks: cleanChecks, priceQueue: priceQueue, typedPrice: typedPrice, bigChange: bigChange,
+    arrivalOf: arrivalOf, checkOffer: checkOffer, priceToNet: priceToNet, splitCost: splitCost, cleanBox: cleanBox, openedBoxes: openedBoxes, parsePull: parsePull, thinTen: thinTen,
   };
 });
 
@@ -2474,7 +2812,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     };
   }
   function localStore() {
-    var mem = { cards: new Map(), wants: new Map(), sets: new Map(), deals: new Map(), sales: new Map() }, meta = {}, subs = { cards: [], wants: [], sets: [], deals: [], sales: [], meta: [] };
+    var mem = { cards: new Map(), wants: new Map(), sets: new Map(), deals: new Map(), sales: new Map(), checks: new Map() }, meta = {}, subs = { cards: [], wants: [], sets: [], deals: [], sales: [], checks: [], meta: [] };
     var st = { kind: 'local', persistent: false };
     var idbP = new Promise(function (res) {
       try {
@@ -2539,11 +2877,19 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     writeQ = p.catch(function () {});
     return p;
   }
+  // The store's own update can land after the save finishes. Until it does, an open card page would redraw from
+  // the old copy, and editing from there would write the old copy back, so the saved one goes in the list at once.
+  function keepLocal(id, card) {
+    var found = false, next = [];
+    S.cards.forEach(function (c) { if (c.id !== id) next.push(c); else if (card) { found = true; next.push(Object.assign({}, card)); } });
+    if (card && !found) next.push(Object.assign({}, card));
+    S.cards = next;
+  }
   function saveCard(card) {
-    return queue(function () { return S.store.put('cards', card); }).then(function () { scheduleSnap(); }, storeFail);
+    return queue(function () { return S.store.put('cards', card); }).then(function () { keepLocal(card.id, card); scheduleSnap(); }, storeFail);
   }
   function deleteCard(id) {
-    return queue(function () { return S.store.remove('cards', id); }).then(function () { scheduleSnap(); }, storeFail);
+    return queue(function () { return S.store.remove('cards', id); }).then(function () { keepLocal(id, null); scheduleSnap(); }, storeFail);
   }
   function saveWant(w) { return queue(function () { return S.store.put('wants', w); }).catch(storeFail); }
   function deleteWant(id) { return queue(function () { return S.store.remove('wants', id); }).catch(storeFail); }
@@ -2768,8 +3114,13 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 
   // ---------- toast ----------
   var toastTimer;
+  // An open sheet is a modal dialog: everything outside it sits behind it and cannot be tapped, so the message
+  // (and its Undo) moves into the sheet while one is open.
+  var toastEl = $('#toast'), toastHome = toastEl.parentNode;
+  function placeToast() { var d = $('#sheet'), to = d.open ? d : toastHome; if (toastEl.parentNode !== to) to.appendChild(toastEl); }
   function toast(msg, action) {
-    var t = $('#toast');
+    var t = toastEl;
+    placeToast();
     clear(t);
     add(t, h('span', { text: msg }));
     if (action) add(t, h('button', { type: 'button', text: action.label, onclick: function () { t.hidden = true; action.run(); } }));
@@ -2779,20 +3130,20 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
   }
 
   // ---------- routing ----------
-  var VIEWS = ['vault', 'collection', 'pnl', 'add', 'check', 'grading', 'sets', 'wants'];
+  var VIEWS = ['vault', 'collection', 'pnl', 'exits', 'add', 'check', 'grading', 'sets', 'wants'];
   function currentView() { var v = (location.hash || '').slice(1); return VIEWS.indexOf(v) >= 0 ? v : 'vault'; }
   function go(view) { if (currentView() === view) mount(); else location.hash = view; }
   var mounted = null, updater = null;
   function mount() {
     var view = currentView();
     document.querySelectorAll('[data-view]').forEach(function (a) {
-      if (a.getAttribute('data-view') === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (a.getAttribute('data-view') === (view === 'exits' ? 'pnl' : view)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     var main = clear($('#view'));
     mounted = view;
     updater = null;
     if (!S.ready) { add(main, loadingView()); updateChip(); return; }
-    var fn = { vault: viewVault, collection: viewCollection, pnl: viewPnl, add: viewAdd, check: viewCheck, grading: viewGrading, sets: viewSets, wants: viewWants }[view];
+    var fn = { vault: viewVault, collection: viewCollection, pnl: viewPnl, exits: viewExits, add: viewAdd, check: viewCheck, grading: viewGrading, sets: viewSets, wants: viewWants }[view];
     updater = fn(main) || null;
     updateChip();
   }
@@ -2902,6 +3253,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     var head = h('div', { class: 'page-head' }, h('div', null, h('div', { class: 'eyebrow', text: 'Your vault' }), h('h1', { text: 'Collection overview' })),
       h('div', { class: 'btn-row' },
         h('a', { class: 'btn', href: '#collection' }, icon('grid'), 'Browse cards'),
+        h('a', { class: 'btn', href: '#exits' }, icon('tag'), 'Plan exits'),
         h('a', { class: 'btn primary', href: '#add' }, icon('camera'), 'Add cards')));
     var gainLine = t.basis > 0
       ? h('span', null, h('strong', { class: t.gain >= 0 ? 'gain' : 'loss', text: money(t.gain, { sign: true }) + ' (' + TL.fmtPct(t.gainPct) + ')' }), ' vs. what you paid',
@@ -2989,7 +3341,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 
   // ---------- collection ----------
   var FILTERS = [['all', 'All cards'], ['graded', 'Graded'], ['raw', 'Raw'], ['sealed', 'Sealed product'], ['rookie', 'Rookies'], ['auto', 'Autographs'], ['relic', 'Memorabilia'],
-    ['numbered', 'Serial numbered'], ['trade', 'For trade'], ['stack', 'In the bulk stack'], ['out', 'Out for grading'], ['plan', 'With a sell plan'],
+    ['numbered', 'Serial numbered'], ['trade', 'For trade'], ['stack', 'In the bulk stack'], ['out', 'Out for grading'], ['plan', 'With a sell plan'], ['onway', 'On the way'],
     ['novalue', 'No value yet'], ['stale', 'Price over 2 weeks old'], ['nocert', 'Slabs without a cert'], ['nophoto', 'No photo ($20 and up)'], ['example', 'Examples']];
   var SORTS = [['value', 'Value: high to low'], ['value-asc', 'Value: low to high'], ['added', 'Recently added'], ['year', 'Year: newest'],
     ['year-asc', 'Year: oldest'], ['name', 'Name A–Z'], ['gain', 'Gain: best'], ['gain-asc', 'Gain: worst']];
@@ -3015,6 +3367,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
         case 'novalue': if (TL.num(c.value) != null) return false; break;
         case 'stack': case 'out': if (TL.gradingStage(c) !== o.filter) return false; break;
         case 'plan': if (!TL.cleanSell(c.sell)) return false; break;
+        case 'onway': if (!TL.arrivalOf(c)) return false; break;
         case 'stale': if (!TL.isStale(c, TL.today())) return false; break;
         case 'nocert': if (!TL.needsCert(c)) return false; break;
         case 'nophoto': if (!lacksPhoto(c)) return false; break;
@@ -3137,8 +3490,10 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
           statBox('Unrealized', money(o.gain, { sign: true, whole: true }), (o.pct != null ? TL.fmtPct(o.pct) + ' · ' : '') + o.winners + ' up, ' + o.losers + ' down'),
           statBox('Sold', money(cl.net, { whole: true }), cl.count + (cl.count === 1 ? ' copy' : ' copies') + ' · ' + money(cl.fees, { whole: true }) + ' fees'),
           statBox('Realized', money(cl.profit, { sign: true, whole: true }), cl.pct != null ? TL.fmtPct(cl.pct) + ' on cost' : 'Record a sale from any card')));
+      var boxes = TL.openedBoxes(cards, sales);
+      if (S.pnl.tab === 'boxes' && !boxes.length) S.pnl.tab = 'open';
       var tabSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Show' },
-        [['open', 'Holding (' + o.rows.length + ')'], ['sold', 'Sold (' + cl.rows.length + ')']].map(function (p) {
+        [['open', 'Holding (' + o.rows.length + ')'], ['sold', 'Sold (' + cl.rows.length + ')']].concat(boxes.length ? [['boxes', 'Opened (' + boxes.length + ')']] : []).map(function (p) {
           return h('button', { type: 'button', 'aria-pressed': String(S.pnl.tab === p[0]), onclick: function () { S.pnl.tab = p[0]; savePnlPrefs(); draw(); } }, p[1]);
         }));
       var sortSel = S.pnl.tab === 'open' ? h('select', { class: 'input', 'aria-label': 'Sort', onchange: function () { S.pnl.sort = sortSel.value; savePnlPrefs(); draw(); } },
@@ -3151,6 +3506,8 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
         list = rows.length ? h('div', { class: 'rows' }, rows.map(function (x) {
           return row(x.c, h('span', { class: cls(x.gain), text: money(x.gain, { sign: true }) + pctText(x.pct) }));
         })) : emptyNote('No cards with both a value and a purchase price yet.', 'Browse cards', function () { go('collection'); });
+      } else if (S.pnl.tab === 'boxes') {
+        list = h('div', { class: 'rows' }, boxes.map(boxRow));
       } else {
         var srows = cl.rows.slice().reverse();
         list = srows.length ? h('div', { class: 'rows' }, srows.map(saleRow)) : h('div', { class: 'panel', style: 'text-align:center;padding:32px 18px' },
@@ -3161,16 +3518,115 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
           h('div', { class: 'toolbar' }, tabSeg, sortSel,
             h('span', { class: 'note', style: 'margin-left:auto', text: S.pnl.tab === 'open'
               ? 'Gain = (value − paid) × copies'
+              : S.pnl.tab === 'boxes' ? 'What the pulls are worth or sold for, against the cost'
               : 'Profit = sale price − fees − shipping − cost' })),
           list,
           S.pnl.tab === 'open' && o.noBasis.count ? h('p', { class: 'note', style: 'margin-top:10px', text: o.noBasis.count + (o.noBasis.count === 1 ? ' card' : ' cards') + ' worth ' + money(o.noBasis.value, { whole: true }) + ' have no purchase price, so they are left out of P&L. Add what you paid (0 for pulls and gifts) to count them.' }) : null,
           S.pnl.tab === 'sold' && cl.noBasis ? h('p', { class: 'note', style: 'margin-top:10px', text: cl.noBasis + (cl.noBasis === 1 ? ' sale has' : ' sales have') + ' no cost recorded (' + money(cl.noBasisNet) + ' net), so ' + (cl.noBasis === 1 ? 'it is' : 'they are') + ' left out of realized profit.' }) : null));
     }
     add(main, h('div', { class: 'page-head' }, h('div', null, h('div', { class: 'eyebrow', text: 'Profit & loss' }), h('h1', { text: 'Running P&L' })),
-      h('div', { class: 'btn-row' }, h('a', { class: 'btn', href: '#collection' }, icon('grid'), 'Browse cards'))), body);
+      h('div', { class: 'btn-row' }, h('a', { class: 'btn', href: '#collection' }, icon('grid'), 'Browse cards'), h('a', { class: 'btn primary', href: '#exits' }, icon('tag'), 'Plan exits'))), body);
     draw();
     return draw;
   }
+  // ---------- exits ----------
+  // Every card worth $50 or more (or with a sell plan): what it leaves after fees today, the price that gets the money
+  // back, which way its sales are going, and prices to ask that rest on those sales (TL.exitPlan).
+  var EXIT_SHOW = [['all', 'All'], ['up', 'Up after fees'], ['down', 'Down after fees'], ['falling', 'Falling'], ['plan', 'With a plan']];
+  S.exits = { show: 'all' };
+  function exitShows(r, k) {
+    return k === 'up' ? r.gain != null && r.gain >= 0 : k === 'down' ? r.gain != null && r.gain < 0 : k === 'falling' ? r.change != null && r.change <= -0.05 : k === 'plan' ? !!r.plan : true;
+  }
+  function viewExits(main) {
+    var body = h('div'), big = function (v) { return money(v, { whole: true }); };
+    var whole = function (v) { return money(v, { sign: true, whole: true }); };
+    var updn = function (v) { return v == null ? '' : v >= 0 ? 'gain' : 'loss'; };
+    function setPlan(r) {
+      var was = findCard(r.id);
+      if (!was) return;
+      saveCard(Object.assign({}, was, { sell: { list: r.suggest.list, accept: r.suggest.accept, floor: r.suggest.floor, at: TL.today() }, upd: nowIso() })).then(function () {
+        draw();
+        toast('Sell plan saved for ' + (was.name || 'this card') + '.', { label: 'Undo', run: function () {
+          var n = Object.assign({}, findCard(r.id) || was, { upd: nowIso() });
+          if (was.sell) n.sell = was.sell; else delete n.sell;
+          saveCard(n).then(draw, function () {});
+        } });
+      }, function () {});
+    }
+    function salesLine(r) {
+      var bits = [];
+      if (r.change != null) bits.push('Sales ' + (Math.abs(r.change) < 0.005 ? 'flat' : (r.change > 0 ? 'up ' : 'down ') + Math.round(Math.abs(r.change) * 100) + '%') + (r.since ? ' since ' + fmtShort(r.since) : ' on the month before'));
+      if (r.gain != null && r.gain < 0 && r.breakEven != null) bits.push('Needs ' + big(r.breakEven) + ' to break even' + (r.reached != null ? ', and ' + (r.reached || 'none') + ' of the last ' + r.n + ' sales got there' : ''));
+      return bits.length ? bits.join('. ') + '.' : '';
+    }
+    function planBlock(r) {
+      var open = function (label) { return h('button', { type: 'button', class: 'btn sm', text: label, onclick: function () { S.folds.sell = true; openCard(r.id); } }); };
+      var trio = function (p) { return h('div', { class: 'ex-trio num' }, [['List', p.list], ['Accept', p.accept], ['Floor', p.floor]].map(function (x) { return h('span', null, h('small', { text: x[0] }), h('b', { text: x[1] != null ? big(x[1]) : 'None' })); })); };
+      if (r.plan) return h('div', { class: 'ex-plan on' }, h('p', { class: 'ex-h', text: 'Your plan' }), trio(r.plan),
+        r.signal ? h('p', { class: r.signal.kind === 'hit' ? 'gain' : 'loss', text: signalText(r.c, r.signal) }) : null, h('div', { class: 'btn-row' }, open('Change it')));
+      if (r.out) return h('p', { class: 'note', text: 'Out for grading. Plan it once the grade is in.' });
+      if (!r.suggest) return h('div', { class: 'ex-plan' }, h('p', { class: 'note', text: (r.n ? 'Only ' + plural(r.n, 'sale') : 'No sales') + ' stored from the last 90 days, too few to suggest a price.' }), h('div', { class: 'btn-row' }, open('Set my own')));
+      return h('div', { class: 'ex-plan' }, h('p', { class: 'ex-h', text: 'What the sales support' }), trio(r.suggest),
+        h('p', { class: 'note', text: 'Of ' + r.suggest.n + ' sales from ' + fmtShort(r.suggest.from) + ' to ' + fmtShort(r.suggest.to) + ', ' + r.suggest.reachedList + ' reached the list price and ' + r.suggest.reachedAccept + ' the accept price.' + (r.suggest.wide ? ' They run wide, so condition matters here.' : '') }),
+        h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn sm primary', text: 'Use these', 'aria-label': 'Use these prices for ' + (r.c.name || 'this card'), onclick: function () { setPlan(r); } }), open('Set my own')));
+    }
+    function card(r) {
+      var c = r.c, each = r.qty > 1 ? ' each' : '', line = salesLine(r);
+      return h('li', { class: 'ex' },
+        h('button', { type: 'button', class: 'ex-top', onclick: function () { openCard(c.id); } }, h('span', { class: 'th' }, faceImg(c)),
+          h('span', { class: 'pick-t' }, h('b', { text: (r.qty > 1 ? r.qty + '\u00d7 ' : '') + (c.name || 'Card') }), h('span', { class: 'note', text: [TL.gradeLabel(c), c.year, c.set || c.brand, c.variant].filter(Boolean).join(' \u00b7 ') }), h('span', { class: 'note', text: [c.location, c.valueSrc === 'Claude estimate' ? 'value is an estimate' : c.valueSrc === 'Purchase price' ? 'value is what you paid' : ''].filter(Boolean).join(' \u00b7 ') }))),
+        h('div', { class: 'ex-nums num' },
+          h('span', null, h('small', { text: 'Worth' + each }), h('b', { text: big(r.value) })),
+          h('span', null, h('small', { text: 'You keep' + each }), h('b', { text: big(r.net) })),
+          h('span', null, h('small', { text: 'Against cost' }), h('b', { class: updn(r.gain), text: r.gain != null ? whole(r.gain * r.qty) : 'No cost' }))),
+        line ? h('p', { class: 'ex-line', text: line }) : null, planBlock(r));
+    }
+    function mixPanel(cards) {
+      var m = TL.eraMix(cards, 'pokemon', +TL.today().slice(0, 4));
+      if (!m.groups.length) return null;
+      var pc = function (x) { return Math.round(x * 100) + '%'; };
+      return h('div', { class: 'section' }, h('div', { class: 'section-head' }, h('h3', { text: 'Pok\u00e9mon by age' }), h('span', { class: 'note', text: big(m.total) + ' in all' })),
+        h('div', { class: 'panel spend' }, m.groups.map(function (g) {
+          return h('div', { class: 'spend-row' }, h('div', { class: 'spend-top' }, h('strong', { text: g.label }), h('b', { class: 'num', text: pc(g.share) })),
+            h('div', { class: 'spend-bar', 'aria-hidden': 'true' }, h('span', { style: 'width:' + (g.share * 100).toFixed(1) + '%' })),
+            h('div', { class: 'note', text: big(g.value) + ' in ' + plural(g.count, 'item') }));
+        }), m.top ? h('p', { class: 'note', style: 'margin:0', text: 'Your largest single card is ' + [m.top.c.year, m.top.c.name, TL.gradeLabel(m.top.c)].filter(Boolean).join(' ') + ', ' + pc(m.top.share) + ' of it.' }) : null));
+    }
+    function draw() {
+      var hadFocus = document.activeElement && body.contains(document.activeElement);
+      clear(body);
+      var x = TL.exitPlan(S.cards, TL.today());
+      if (!x.rows.length) {
+        add(body, h('div', { class: 'panel', style: 'text-align:center;padding:32px 18px' }, h('p', { style: 'margin:0', text: 'Nothing here yet. Cards worth ' + big(x.min) + ' or more show up on their own, and so does any card with a sell plan.' })), mixPanel(S.cards));
+        return;
+      }
+      var plans = x.rows.filter(function (r) { return r.plan; }).length;
+      var rows = x.rows.filter(function (r) { return exitShows(r, S.exits.show); });
+      var seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Show' }, EXIT_SHOW.map(function (k) {
+        var n = x.rows.filter(function (r) { return exitShows(r, k[0]); }).length;
+        return h('button', { type: 'button', 'aria-pressed': String(S.exits.show === k[0]), onclick: function () { S.exits.show = k[0]; draw(); var on = body.querySelector('.seg [aria-pressed="true"]'); if (on) on.focus(); } }, k[1] + ' (' + n + ')');
+      }));
+      add(body, h('div', { class: 'score' },
+        h('div', { class: 'score-main' }, h('div', { class: 'eyebrow', text: 'Sell these ' + x.rows.length + ' today and keep' }), h('div', { class: 'big-value', text: big(x.net) }),
+          h('div', { class: 'score-sub' }, x.basis > 0 ? h('span', null, h('strong', { class: updn(x.gain), text: whole(x.gain) }), ' against what you paid') : null, h('span', null, h('strong', { class: 'num', text: big(x.value - x.net) }), ' goes to fees and shipping')),
+          h('div', { class: 'spark-note', text: (x.rest.count ? 'Your other ' + x.rest.count + ' cards are under ' + big(x.min) + ' each and would leave about ' + big(x.rest.net) + ' in all. ' : '') + (x.noBasis ? plural(x.noBasis, 'item') + ' here ' + (x.noBasis === 1 ? 'has' : 'have') + ' no cost entered.' : '') })),
+        h('div', { class: 'stat-grid' },
+          statBox('Up after fees', String(x.rows.filter(function (r) { return exitShows(r, 'up'); }).length), 'would leave more than you paid'),
+          statBox('Down after fees', String(x.rows.filter(function (r) { return exitShows(r, 'down'); }).length), 'would leave less than you paid'),
+          statBox('Falling', String(x.rows.filter(function (r) { return exitShows(r, 'falling'); }).length), 'recent sales down 5% or more'),
+          statBox('With a plan', plans + ' of ' + x.rows.length, 'a price you decided ahead'))),
+        h('div', { class: 'section' }, h('div', { class: 'toolbar' }, seg),
+          rows.length ? h('ul', { class: 'exs' }, rows.map(card)) : h('div', { class: 'panel' }, h('p', { style: 'margin:0', text: S.exits.show === 'plan' ? 'No sell plans yet. Tap Use these on any card.' : 'No cards here right now.' }))),
+        mixPanel(S.cards),
+        h('p', { class: 'note section', text: 'You keep is the value after fees: PSA Vault cards use its selling fee, the rest use the eBay fee and about ' + big(5) + ' shipping. Suggested prices come from the stored sales of the last 30 days, or the newest 10 of the last 90 when there are few, and only from the newer half when prices are dropping. The list price is near the top of them, accept is the middle one, and floor is the lower quarter. They say what buyers have paid, not what they will pay.' }));
+      if (hadFocus && !body.contains(document.activeElement)) { var b = body.querySelector('.seg [aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); }
+    }
+    add(main, h('div', { class: 'page-head' }, h('div', null, h('div', { class: 'eyebrow', text: 'Profit & loss' }), h('h1', { text: 'Exits' })),
+      h('div', { class: 'btn-row' }, h('a', { class: 'btn', href: '#pnl' }, icon('trend'), 'Running P&L'))), body);
+    draw();
+    return draw;
+  }
+
   // ---------- monthly spending ----------
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function monthName(m) { return MONTHS[+m.slice(5, 7) - 1]; }
@@ -3418,18 +3874,20 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
   var sheetClose = null;
   function openSheet(title, body, opts) {
     var d = $('#sheet');
+    toastHome.appendChild(toastEl);
     clear(d);
     var closeBtn = h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Close', onclick: function () { closeSheet(); } }, icon('x'));
     add(d, h('div', { class: 'sheet-head' }, h('h2', { id: 'sheet-title', text: title }), closeBtn), h('div', { class: 'sheet-body' }, body));
     sheetClose = opts && opts.onClose || null;
     if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
+    placeToast();
     d.querySelector('.sheet-body').scrollTop = 0;
   }
   function closeSheet() {
     var d = $('#sheet');
     if (d.open) { try { d.close(); } catch (e) { d.removeAttribute('open'); } }
   }
-  $('#sheet').addEventListener('close', function () { var f = sheetClose; sheetClose = null; clear($('#sheet')); if (f) f(); });
+  $('#sheet').addEventListener('close', function () { var f = sheetClose; sheetClose = null; toastHome.appendChild(toastEl); clear($('#sheet')); if (f) f(); });
   $('#sheet').addEventListener('click', function (e) { if (e.target === e.currentTarget) closeSheet(); });
 
   // ---------- card detail ----------
@@ -3462,7 +3920,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
       var facts = [['Category', (TL.CATS[c.category] || TL.CATS.other).label], ['Year', c.year], ['Brand', c.brand], ['Set', c.set],
         ['Type', c.sealed ? 'Sealed product' : ''], ['Number', c.number ? '#' + String(c.number).replace(/^#/, '') : ''], [c.sealed ? 'Details' : 'Variant', c.variant], ['Rarity', c.rarity], ['Team', c.team], ['Serial', c.serial],
         ['Grade', c.grader ? TL.gradeLabel(c) : ''], ['Condition', c.grader ? '' : c.condition], ['Quantity', q > 1 ? String(q) : ''],
-        ['Paid', p != null ? money(p) + (c.paidAt ? ' on ' + fmtDate(c.paidAt) : '') : ''], ['Location', c.location], ['Tags', (c.tags || []).join(', ')], ['Added', fmtDate(c.at)]]
+        ['Paid', p != null ? money(p) + (c.paidAt ? ' on ' + fmtDate(c.paidAt) : '') : ''], ['Location', c.location], ['Pulled from', c.box && c.box.name], ['Tags', (c.tags || []).join(', ')], ['Added', fmtDate(c.at)]]
         .filter(function (f) { return f[1] != null && f[1] !== ''; });
       var cert = TL.certLink(c);
       var hist = (c.history || []).map(function (x) { return x.v; });
@@ -3507,11 +3965,12 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
                 c.ptcg && S.extImages ? h('button', { type: 'button', class: 'btn sm', text: 'TCGplayer price', onclick: function () { livePrice(c).then(draw); } }) : null))),
           h('div', { class: 'btn-row d-acts' },
             c.example ? null : h('button', { type: 'button', class: 'btn primary', onclick: function () { recordSale(c); } }, icon('tag'), 'Record sale'),
+            c.sealed && !c.example ? h('button', { type: 'button', class: 'btn', onclick: function () { openBox(c); } }, icon('layers'), 'Open it') : null,
             gradingButton(c, draw),
-            h('button', { type: 'button', class: 'btn', text: 'Edit', onclick: function () { editCard(c); } })),
+            h('button', { type: 'button', class: 'btn', text: 'Edit', onclick: function () { editCard(findCard(c.id) || c); } })),
           h('div', { class: 'folds' },
             c.notes ? fold('notes', 'Notes', '', h('p', { text: c.notes, style: 'white-space:pre-wrap;margin:0' }), true) : null,
-            c.example ? null : fold('sell', 'Sell plan', sellHint(c), sellSection(c, draw)),
+            c.example ? null : fold('sell', 'Sell plan and offers', sellHint(c), sellSection(c, draw)),
             fold('details', 'Details', c.cert ? 'Cert ' + c.cert : [c.brand, c.set].filter(Boolean).join(', '), h('dl', { class: 'facts' }, facts.map(function (f) { return h('div', null, h('dt', { text: f[0] }), h('dd', { text: String(f[1]) })); }),
               c.cert ? h('div', null, h('dt', { text: 'Cert' }), h('dd', null, h('span', { class: 'mono', text: c.cert }), ' ', cert ? h('a', { href: cert.url, target: '_blank', rel: 'noopener', text: cert.label }) : null)) : null)),
             fold('market', 'Market history', mktStats && mktStats.recent ? 'Recent ' + (mktStats.recent.avg ? 'average ' : 'median ') + money(mktStats.recent.v, { whole: true }) : mkt.length ? mkt.length + (mkt.length === 1 ? ' price' : ' prices') : 'None yet', marketSection(c, draw)),
@@ -3539,7 +3998,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
             h('button', { type: 'button', class: 'btn', text: 'Duplicate', onclick: function () {
               var n = Object.assign({}, plain(c), { id: TL.makeId('c'), at: nowIso(), upd: nowIso() });
               delete n.example;
-              delete n.grading;
+              delete n.grading; delete n.box;
               saveCard(n).then(function () { toast('Copy added.'); openCard(n.id); });
             } }),
             confirmButton('Delete', 'Delete this card for good?', function () {
@@ -3723,7 +4182,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
       if (btn) btn.disabled = true;
       try {
         var card = Object.assign({}, clean, { id: orig && orig.id || TL.makeId('c'), at: orig && orig.at || nowIso(), upd: nowIso() });
-        ['photo', 'photoBack', 'thumb', 'thumbBack', 'photoPath', 'photoPathBack', 'history', 'valueNote', 'example', 'comps', 'market', 'marketNote', 'grades', 'guideUrl', 'pregrade', 'grading', 'sell'].forEach(function (k) { if (w[k]) card[k] = w[k]; });
+        ['photo', 'photoBack', 'thumb', 'thumbBack', 'photoPath', 'photoPathBack', 'history', 'valueNote', 'example', 'comps', 'market', 'marketNote', 'grades', 'guideUrl', 'pregrade', 'grading', 'sell', 'box', 'checkedAt', 'noCheckTil'].forEach(function (k) { if (w[k]) card[k] = w[k]; });
         if (clean.category !== 'starwars') delete card.swid;
         if (clean.category !== 'pokemon') delete card.ptcg;
         if (clean.value != null && (!orig || TL.num(orig.value) !== clean.value)) {
@@ -4365,12 +4824,32 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     await saveCard(n);
     toast(newPics ? 'Pre-grade and new ' + (newPics === 2 ? 'photos' : 'photo') + ' saved to the card.' : 'Pre-grade saved to the card.');
   }
+  // Lends Claude to a scanner frame: runs its pg:ai requests and posts the answers back.
+  function lendAI(getFrame) {
+    var ctls = {};
+    function post(m) { try { getFrame().contentWindow.postMessage(m, '*'); } catch (e) { /* frame gone */ } }
+    return {
+      handle: async function (m) {
+        if (m.type === 'pg:ai-cancel') { if (ctls[m.id]) ctls[m.id].abort(); return; }
+        if (m.type !== 'pg:ai') return;
+        if (!S.ai) { post({ type: 'pg:ai-res', id: m.id, error: { code: 'sampling_disabled' } }); return; }
+        var ctl = ctls[m.id] = new AbortController();
+        try {
+          var res = await S.ai.json(String(m.prompt || ''), { images: Array.isArray(m.images) ? m.images.slice(0, S.aiMax || 1) : undefined, signal: ctl.signal, modelTier: 'default' });
+          post({ type: 'pg:ai-res', id: m.id, result: res });
+        } catch (err) {
+          post({ type: 'pg:ai-res', id: m.id, error: { code: err && err.code || 'error', reason: err && err.reason || '' } });
+        } finally { delete ctls[m.id]; }
+      },
+      stop: function () { Object.keys(ctls).forEach(function (k) { ctls[k].abort(); }); },
+    };
+  }
   var pgOpen = false;
   function openPregrade(c, onDone, opts) {
     opts = opts || {};
     if (pgOpen) return;
     pgOpen = true;
-    var saved = false, aiCtl = {};
+    var saved = false, lend = lendAI(function () { return frame; });
     var frame = h('iframe', { src: 'pregrade.html#embed', title: 'Pre-grade scanner' });
     var wait = h('div', { class: 'pg-wait' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), h('p', { text: 'Opening the scanner…' }));
     var d = h('dialog', { class: 'pg-dlg', 'aria-label': 'Pre-grade scan' }, wait, frame);
@@ -4384,25 +4863,15 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
         if (wait.parentNode) wait.parentNode.removeChild(wait);
         post({ type: 'pg:init', title: opts.title || TL.cardTitle(cur), front: files[0], back: files[1], theme: document.documentElement.getAttribute('data-theme') || '',
           ai: S.ai && S.aiImages ? { max: S.aiMax || 1 } : null, history: opts.history || cur.pregrade && cur.pregrade.history || '', saveLabel: opts.saveLabel || '' });
-      } else if (m.type === 'pg:ai') {
-        if (!S.ai) { post({ type: 'pg:ai-res', id: m.id, error: { code: 'sampling_disabled' } }); return; }
-        var ctl = aiCtl[m.id] = new AbortController();
-        try {
-          var res = await S.ai.json(String(m.prompt || ''), { images: Array.isArray(m.images) ? m.images.slice(0, S.aiMax || 1) : undefined, signal: ctl.signal, modelTier: 'default' });
-          post({ type: 'pg:ai-res', id: m.id, result: res });
-        } catch (err) {
-          post({ type: 'pg:ai-res', id: m.id, error: { code: err && err.code || 'error', reason: err && err.reason || '' } });
-        } finally { delete aiCtl[m.id]; }
-      } else if (m.type === 'pg:ai-cancel') {
-        if (aiCtl[m.id]) aiCtl[m.id].abort();
       } else if (m.type === 'pg:save') {
         try { if (opts.onResult) await opts.onResult(m.result, m.photos); else await savePregrade(c, m.result, m.photos); saved = true; d.close(); }
         catch (err) { post({ type: 'pg:error', text: err && err.message ? err.message : 'Could not save. Try again.' }); }
       } else if (m.type === 'pg:close') d.close();
+      else lend.handle(m);
     }
     d.addEventListener('close', function () {
       window.removeEventListener('message', onMsg);
-      Object.keys(aiCtl).forEach(function (k) { aiCtl[k].abort(); });
+      lend.stop();
       if (d.parentNode) d.parentNode.removeChild(d);
       pgOpen = false;
       if (onDone) onDone(saved);
@@ -5158,7 +5627,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
   function refreshPrices(cards) {
     var list = cards.filter(function (c) { var k = TL.sourcesFor(c)[0]; return k === 'scp' || k === 'pc'; }).slice(0, 25);
     if (!list.length) { toast('No cards to refresh in this view.'); return; }
-    var MANUAL = ['eBay sold', '130point', 'PSA Auction Prices', 'TCGplayer', 'Cardmarket', 'Card show', 'Other'];
+    var MANUAL = ['eBay sold', '130point', 'PSA Auction Prices', 'TCGplayer', 'Cardmarket', 'Card Ladder', 'Card show', 'Other'];
     var replace = h('input', { type: 'checkbox' });
     var rows = {}, ctl = null;
     var startBtn = h('button', { type: 'button', class: 'btn primary' }, icon('out'), 'Start');
@@ -5701,7 +6170,9 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     var n = p.m.need10;
     return n == null ? null : n <= 0 ? { v: 'No 10 needed', t: 'pays at the usual mix of lower grades' } : n >= 1 ? { v: 'Never', t: 'even a 10 loses money', cls: 'loss' } : { v: Math.max(1, Math.round(n * 100)) + '%', t: 'chance of a 10 to break even' };
   }
+  function thinWords(t) { return t.n ? 'Only ' + t.n + (t.n === 1 ? ' recent sale' : ' recent sales') + ' behind the PSA 10 price.' : 'No recent sales behind the PSA 10 price.'; }
   function planWarn(p) {
+    if (p.thin && !p.odd) return h('span', { class: 'warn-text', text: thinWords(p.thin) });
     if (p.odd) return h('span', { class: 'warn-text', text: 'Check the PSA 10 price: it is more than 100 times the PSA 9.' });
     if (p.level.k !== 'bulk') return h('span', { class: 'warn-text', text: 'Worth more than Bulk takes. It goes in as ' + p.level.name + ', ' + money(p.level.fee) + '.' });
     return p.up ? h('span', { text: 'A 10 is billed as ' + p.up.name + ', ' + money(p.up.fee) + '.' }) : null;
@@ -5710,17 +6181,17 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 
   // Raw cards worth a look, best first: scanned cards that gain on average, then the ones a 10 pays for most easily.
   function grCandidates() {
-    var odd = 0, list = [];
+    var odd = 0, list = [], thin = [];
     S.cards.forEach(function (c) {
       if (c.example || c.grader || c.sealed || c.category === 'memorabilia' || TL.gradingStage(c)) return;
       var p = cardPlan(c, true);
       if (!p) return;
       if (p.odd) { odd++; return; }
       var ten = p.m.rows[0], win = ten.v - ten.f - p.ship - p.raw.v;
-      if (p.scanned ? p.m.net > 0 : p.m.need10 != null && p.m.need10 <= 0.5 && win >= 25) list.push({ c: c, p: p, win: win });
+      if (p.scanned ? p.m.net > 0 : p.m.need10 != null && p.m.need10 <= 0.5 && win >= 25) (p.thin ? thin : list).push({ c: c, p: p, win: win });
     });
-    list.sort(function (a, b) { return a.p.scanned !== b.p.scanned ? (a.p.scanned ? -1 : 1) : a.p.scanned ? b.p.m.net - a.p.m.net : a.p.m.need10 - b.p.m.need10 || b.win - a.win; });
-    return { list: list, odd: odd };
+    [list, thin].forEach(function (l) { l.sort(function (a, b) { return a.p.scanned !== b.p.scanned ? (a.p.scanned ? -1 : 1) : a.p.scanned ? b.p.m.net - a.p.m.net : a.p.m.need10 - b.p.m.need10 || b.win - a.win; }); });
+    return { list: list, thin: thin, odd: odd };
   }
 
   function viewGrading(main) {
@@ -5785,15 +6256,19 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
       }
 
       // candidates
+      var candRow = function (x) {
+        return grRow(x.c, { lines: [planPrices(x.p), [x.c.set, x.c.variant, x.c.location].filter(Boolean).join(' · '), scanLine(x.c), planWarn(x.p)], right: planRight(x.p),
+          acts: [grScanBtn(x.c), h('button', { type: 'button', class: 'btn sm primary', onclick: function () { stackAdd(x.c); } }, icon('plus'), 'Add')] });
+      };
       var cand = grCandidates(), shown = showAll ? cand.list : cand.list.slice(0, 8);
       add(root, h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h3', { text: 'Worth a look' }), h('span', { class: 'note', text: cand.list.length ? cand.list.length + (cand.list.length === 1 ? ' raw card' : ' raw cards') : '' })),
         h('p', { class: 'note', style: 'margin:0 0 12px', text: 'Your raw cards that grading could pay for at the Bulk price. Until a card is scanned, the percentage is how often it must get a 10 to break even, if the rest come back mostly 9s (lower for cards from before 2010). PSA 10 prices on new sets can fall before a bulk order is back, about five months later.' }),
-        shown.length ? h('ul', { class: 'gr-list' }, shown.map(function (x) {
-          return grRow(x.c, { lines: [planPrices(x.p), [x.c.set, x.c.variant, x.c.location].filter(Boolean).join(' · '), scanLine(x.c), planWarn(x.p)], right: planRight(x.p),
-            acts: [grScanBtn(x.c), h('button', { type: 'button', class: 'btn sm primary', onclick: function () { stackAdd(x.c); } }, icon('plus'), 'Add')] });
-        })) : h('p', { class: 'panel gr-empty', text: 'No raw card has the raw, PSA 9 and PSA 10 prices to pay for grading. Refresh prices on the Collection page, or use Should I grade it? on a card.' }),
+        shown.length ? h('ul', { class: 'gr-list' }, shown.map(candRow)) : h('p', { class: 'panel gr-empty', text: 'No raw card has the raw, PSA 9 and PSA 10 prices to pay for grading. Refresh prices on the Collection page, or use Should I grade it? on a card.' }),
         cand.list.length > 8 ? h('div', { class: 'more-row' }, h('button', { type: 'button', class: 'btn', text: showAll ? 'Show fewer' : 'Show all ' + cand.list.length, onclick: function () { showAll = !showAll; draw(); } })) : null,
         cand.odd ? h('p', { class: 'note', style: 'margin:10px 0 0', text: cand.odd + (cand.odd === 1 ? ' card is' : ' cards are') + ' left out because the saved PSA 10 price is more than 100 times the PSA 9, which is usually a bad price.' }) : null));
+      if (cand.thin.length) add(root, h('div', { class: 'folds' }, fold('thin', 'Unproven prices', cand.thin.length + (cand.thin.length === 1 ? ' card' : ' cards'), h('div', null,
+        h('p', { class: 'note', style: 'margin:0 0 12px', text: 'These look great on paper, but fewer than three recent sales stand behind the PSA 10 price, so it can swing a lot from week to week. Check sold listings before you pay to grade one.' }),
+        h('ul', { class: 'gr-list' }, cand.thin.map(candRow))))));
       add(root, h('div', { class: 'folds' }, fold('fees', 'PSA fees', 'Used everywhere in Toploader', feeEditor())));
     }
     draw();
@@ -5983,7 +6458,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
   // ---------- sell plan (card page) ----------
   function sellHint(c) {
     var s = TL.cleanSell(c.sell), sig = TL.sellSignal(c);
-    if (!s) return 'Not set';
+    if (!s) return 'Check an offer';
     if (sig) return sig.kind === 'hit' ? 'Target reached' : 'Under your floor';
     return [s.list ? 'List ' + money(s.list, { whole: true }) : '', s.accept ? 'accept ' + money(s.accept, { whole: true }) : ''].filter(Boolean).join(', ') || 'Floor ' + money(s.floor, { whole: true });
   }
@@ -6014,7 +6489,291 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
         if (plan.floor && plan.accept && plan.floor > plan.accept) { toast('The floor is higher than the offer you accept.'); return; }
         saveCard(Object.assign({}, findCard(c.id) || c, { sell: plan, upd: nowIso() })).then(function () { toast('Sell plan saved.'); redraw(); });
       } }),
-        c.sell ? h('button', { type: 'button', class: 'btn sm', text: 'Remove plan', onclick: function () { var n = Object.assign({}, findCard(c.id) || c, { upd: nowIso() }); delete n.sell; saveCard(n).then(function () { toast('Sell plan removed.'); redraw(); }); } }) : null));
+        c.sell ? h('button', { type: 'button', class: 'btn sm', text: 'Remove plan', onclick: function () { var n = Object.assign({}, findCard(c.id) || c, { upd: nowIso() }); delete n.sell; saveCard(n).then(function () { toast('Sell plan removed.'); redraw(); }); } }) : null),
+      offerBox(c));
+  }
+
+  function days(n) { return n + (n === 1 ? ' day' : ' days'); }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's'); }
+  function field(label, el, wide) { el.id = el.id || 'g' + Math.random().toString(36).slice(2, 8); return h('div', { class: 'field' + (wide ? ' wide' : '') }, h('label', { for: el.id, text: label }), el); }
+  function pickRow(c, input, right) {
+    return h('label', { class: 'pick' }, input, h('span', { class: 'th' }, faceImg(c)),
+      h('span', { class: 'pick-t' }, h('b', { text: c.name || 'Card' }), h('span', { class: 'note', text: [c.year, c.set, c.number ? '#' + String(c.number).replace(/^#/, '') : '', c.variant].filter(Boolean).join(' · ') })), right ? h('span', { class: 'num', text: right }) : null);
+  }
+
+  // ---------- deliveries ----------
+  function openArrivals() {
+    var body = h('div'), where = h('input', { class: 'input', value: lsGet('arriveAt', 'Home'), placeholder: 'Home', 'aria-label': 'Where arrivals go' });
+    var gone = {}, all = S.cards.map(function (c) { return { c: c, a: TL.arrivalOf(c) }; }).filter(function (x) { return x.a && !x.c.example; }).sort(function (x, y) { return String(x.a.since) < String(y.a.since) ? -1 : 1; });
+    function draw() {
+      clear(body);
+      var list = all.filter(function (x) { return !gone[x.c.id]; });
+      if (!list.length) { add(body, h('p', { text: 'Everything has arrived.' })); return; }
+      add(body, h('div', { class: 'grid-form', style: 'margin-bottom:6px' }, field('Put arrivals in', where)),
+        h('p', { class: 'note', style: 'margin:0 0 14px', text: 'Items headed for the PSA Vault are marked "PSA Vault" instead.' }),
+        h('div', { class: 'pick-list' }, list.map(function (x) {
+          var n = x.a.since ? TL.daysBetween(x.a.since, TL.today()) : null;
+          return h('div', { class: 'pick' }, h('button', { type: 'button', class: 'cand-open', onclick: function () { openCard(x.c.id); } }, h('span', { class: 'th' }, faceImg(x.c)),
+            h('span', { class: 'pick-t' }, h('b', { text: (TL.qtyOf(x.c) > 1 ? TL.qtyOf(x.c) + '× ' : '') + (x.c.name || 'Card') + (x.c.grader ? ' ' + TL.gradeLabel(x.c) : '') }), h('span', { class: 'note', text: [x.a.from, n != null && n >= 0 ? (x.c.paidAt ? 'bought ' : 'added ') + (n ? days(n) + ' ago' : 'today') : ''].filter(Boolean).join(' · ') }))),
+            h('button', { type: 'button', class: 'btn sm', 'aria-label': (x.c.name || 'Card') + ' arrived', onclick: function () {
+              var c = findCard(x.c.id) || x.c, to = x.a.to || where.value.trim() || 'Home', was = c.location;
+              if (!x.a.to) lsSet('arriveAt', to);
+              gone[c.id] = 1; draw();
+              saveCard(Object.assign({}, c, { location: to, upd: nowIso() })).then(function () {
+                toast((c.name || 'Card') + ' is in ' + to + '.', { label: 'Undo', run: function () { delete gone[c.id]; saveCard(Object.assign({}, findCard(c.id) || c, { location: was, upd: nowIso() })).then(draw).catch(function () {}); } });
+              }, function () { delete gone[c.id]; draw(); });
+            } }, icon('check'), 'Arrived'));
+        })));
+    }
+    draw();
+    openSheet('On the way', body);
+  }
+
+  // ---------- price check ----------
+  // One card at a time, the ones whose value is soft (TL.priceQueue): type a sold price, or say the value still holds.
+  // Skipped cards are only remembered until the page is reloaded; they go to the back when the check is opened again.
+  var CHECK_SOURCES = [['eBay sold', 'eBay sold'], ['SportsCardsPro', 'SportsCardsPro'], ['PSA Auction Prices', 'PSA'], ['Card Ladder', 'Card Ladder'], ['Other', 'Other']];
+  var CHECK_FIELDS = ['value', 'valueAt', 'valueSrc', 'valueNote', 'history', 'checkedAt', 'noCheckTil'];
+  var skippedChecks = {};
+  function checkReason(c, reason) {
+    var day = String(c.valueAt || '').slice(0, 10), d = !day ? '' : day.slice(0, 4) === TL.today().slice(0, 4) ? fmtShort(day) : fmtDate(day);
+    if (reason === 'estimate') return 'Claude estimate' + (d ? ', ' + d : '');
+    if (reason === 'paid') return 'Set to what you paid' + (d ? ', ' + d : '');
+    return (c.valueSrc && c.valueSrc !== 'Other' ? c.valueSrc + ' price' : 'Price') + (d ? ' from ' + d + ', over two weeks old' : ' with no date');
+  }
+  function openPriceCheck() {
+    var body = h('div', { class: 'pc' }), q = TL.priceQueue(S.cards, TL.today()).cards;
+    q = q.filter(function (x) { return !skippedChecks[x.id]; }).concat(q.filter(function (x) { return skippedChecks[x.id]; }));
+    var at = 0, busy = false, last = Promise.resolve(), done = {}, typed = {};
+    var typing = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
+    function setBusy(on) {
+      busy = on;
+      body.querySelectorAll('button, input, select').forEach(function (el) { el.disabled = on; if (el.type === 'submit') el.textContent = on ? 'Saving…' : 'Save and next'; });
+    }
+    function topLine() {
+      var s = TL.priceQueue(S.cards, TL.today()).split, pct = s.total > 0 ? s.market / s.total * 100 : 0;
+      var rest = [s.estimate ? money(s.estimate, { whole: true }) + ' on Claude estimates' : '', s.paid ? money(s.paid, { whole: true }) + ' on what you paid' : ''].filter(Boolean);
+      return h('div', { class: 'pc-top' }, h('p', null, h('strong', { class: 'num', text: money(s.market, { whole: true }) }), ' of ' + money(s.total, { whole: true }) + ' rests on market prices'),
+        h('div', { class: 'pc-bar', 'aria-hidden': 'true' }, h('span', { style: 'width:' + pct.toFixed(1) + '%' })),
+        rest.length ? h('p', { class: 'note', text: rest.join(', ') }) : null);
+    }
+    // Every write goes through here: one at a time, the card stays put if it fails, and Undo puts the old price fields back.
+    function act(c, write, result, message, fail) {
+      var was = plain(c), pos = at;
+      setBusy(true);
+      last = write().then(function () {
+        done[c.id] = result; busy = false; at++;
+        draw();
+        toast(message, { label: 'Undo', run: function () { undo(was, pos); } });
+      }, function () { setBusy(false); fail(); });
+    }
+    function undo(was, pos) {
+      last = last.then(function () {
+        var cur = findCard(was.id);
+        if (!cur) { toast('That card is no longer in your vault.'); return; }
+        var n = Object.assign({}, cur, { upd: nowIso() });
+        CHECK_FIELDS.forEach(function (k) { if (was[k] === undefined) delete n[k]; else n[k] = was[k]; });
+        setBusy(true);
+        return saveCard(n).then(function () { delete done[was.id]; busy = false; at = pos; draw(); toast('Put back.'); },
+          function () { setBusy(false); toast('Not put back. Check your connection and try again.', { label: 'Undo', run: function () { undo(was, pos); } }); });
+      });
+    }
+    function draw() {
+      clear(body);
+      while (at < q.length && (done[q[at].id] || !findCard(q[at].id))) at++;
+      add(body, topLine());
+      if (at >= q.length) { finished(); return; }
+      var x = q[at], c = findCard(x.id), v = TL.num(c.value), n = TL.qtyOf(c), p = TL.num(c.paid), asked = null;
+      var t = typed[c.id] = typed[c.id] || { price: '', src: CHECK_SOURCES[0][0] };
+      var price = h('input', { class: 'input', type: 'text', inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', placeholder: '0.00', value: t.price, 'aria-describedby': 'pc-err', oninput: function () { t.price = price.value; say(''); clear(ask); } });
+      var src = h('select', { class: 'input', onchange: function () { t.src = src.value; } }, CHECK_SOURCES.map(function (s) { return h('option', { value: s[0], text: s[1], selected: s[0] === t.src }); }));
+      var err = h('p', { class: 'pc-err loss', id: 'pc-err', role: 'alert' }), ask = h('div');
+      var say = function (m, bad) { err.textContent = m; if (bad) price.setAttribute('aria-invalid', 'true'); else price.removeAttribute('aria-invalid'); };
+      var links = TL.compsLinks(c), sold = links.filter(function (l) { return l.site === 'eBay sold'; });
+      links = sold.concat(links.filter(function (l) { return sold.indexOf(l) < 0; })).slice(0, 4);
+      var title = h('h3', { tabindex: '-1', text: TL.cardTitle(c) });
+      function save(sure) {
+        if (busy) return;
+        var nv = TL.typedPrice(price.value), cur = findCard(c.id);
+        clear(ask);
+        if (nv == null) { say('Enter a price above $0, like 24.50.', true); price.focus(); return; }
+        say('');
+        if (!cur) { toast('That card is no longer in your vault.'); draw(); return; }
+        if (sure) asked = nv;
+        if (TL.bigChange(cur.value, nv) && asked !== nv) {
+          var yes = h('button', { type: 'button', class: 'btn', text: 'Yes, save it', onclick: function () { save(true); }, onkeydown: function (e) { if (e.repeat) e.preventDefault(); } });
+          add(ask, h('div', { class: 'confirm', role: 'group', 'aria-label': 'Big change' }, h('span', { text: 'That\'s a big change from ' + money(TL.num(cur.value)) + '. Save it?' }), yes,
+            h('button', { type: 'button', class: 'btn', text: 'Change it', onclick: function () { clear(ask); price.focus(); price.select(); } })));
+          yes.focus();
+          return;
+        }
+        act(cur, function () { return setValue(cur, nv, src.value, 'Sold price entered by you, ' + fmtDate(TL.today())); },
+          { kind: 'saved', change: (nv - (TL.num(cur.value) || 0)) * TL.qtyOf(cur) }, (cur.name || 'Card') + ' is now ' + money(nv) + '.',
+          function () { say('Not saved. Your price is still here, so you can try again.'); if (typing) price.focus(); });
+      }
+      function mark(fields, kind, message) {
+        var cur = findCard(c.id);
+        if (busy) return;
+        clear(ask); say('');
+        if (!cur) { toast('That card is no longer in your vault.'); draw(); return; }
+        act(cur, function () { return saveCard(Object.assign({}, cur, fields, { upd: nowIso() })); }, { kind: kind }, message, function () { say('Not saved. You can try again.'); if (typing) price.focus(); });
+      }
+      add(body,
+        h('p', { class: 'eyebrow', text: (at + 1) + ' of ' + q.length }),
+        h('div', { class: 'pc-card' }, h('div', { class: 'pc-th' + (c.category === 'memorabilia' || c.sealed ? ' contain' : '') }, faceImg(c)),
+          h('div', { class: 'pc-main' }, title,
+            h('p', { class: 'note', text: [c.variant, TL.gradeLabel(c), n > 1 ? n + ' copies' : ''].filter(Boolean).join(' · ') }),
+            h('p', { class: 'pc-v' }, h('strong', { text: money(v) }), n > 1 ? h('span', { class: 'note', text: ' each, ' + money(v * n) + ' in all' }) : null),
+            h('p', { class: 'pc-why', text: checkReason(c, x.reason) }),
+            h('p', { class: 'note', text: p != null ? 'Paid ' + money(p) + (n > 1 ? ' each' : '') + (c.paidAt ? ', ' + fmtDate(c.paidAt) : '') : 'No price paid saved' }))),
+        !c.valueNote ? null : c.valueNote.length > 110 ? h('details', { class: 'pc-note' }, h('summary', { text: 'About this value' }), h('p', { class: 'note', text: c.valueNote })) : h('p', { class: 'note pc-note', text: c.valueNote }),
+        h('div', { class: 'links' }, links.map(function (l) { return h('a', { href: l.url, target: '_blank', rel: 'noopener' }, h('div', null, h('strong', { text: l.site }), h('span', { text: l.note })), icon('out')); })),
+        h('form', { novalidate: true, onsubmit: function (e) { e.preventDefault(); save(); } },
+          h('div', { class: 'pc-fields' }, field(n > 1 ? 'Sold price you found, one copy' : 'Sold price you found', price), field('Where', src)), err, ask,
+          h('button', { type: 'submit', class: 'btn primary', text: 'Save and next' }),
+          h('div', { class: 'btn-row' },
+            h('button', { type: 'button', class: 'btn', text: 'Still right', onclick: function () { mark({ checkedAt: TL.today() }, 'right', (c.name || 'Card') + ' stays at ' + money(v) + '.'); } }),
+            h('button', { type: 'button', class: 'btn', text: 'Skip', onclick: function () { if (busy) return; done[c.id] = { kind: 'skipped' }; skippedChecks[c.id] = 1; at++; draw(); } }),
+            h('button', { type: 'button', class: 'btn', text: 'Not worth checking', onclick: function () { mark({ noCheckTil: TL.addDays(TL.today(), 60) }, 'hidden', (c.name || 'Card') + ' is off this list for 60 days.'); } })),
+          h('p', { class: 'note', text: 'Still right keeps the value for 14 days. Not worth checking hides the card here for 60.' })));
+      var box = body.parentNode;
+      if (box) box.scrollTop = 0;
+      // a phone would pop its keyboard up over the card, so there the card's name takes focus instead
+      try { (typing ? price : title).focus({ preventScroll: true }); } catch (e) { /* closed */ }
+    }
+    function finished() {
+      var of = function (k) { return Object.keys(done).filter(function (id) { return done[id].kind === k; }); }, saved = of('saved');
+      var change = Math.round(saved.reduce(function (a, id) { return a + done[id].change; }, 0) * 100) / 100;
+      var rest = [of('right').length ? of('right').length + ' still right' : '', of('skipped').length ? of('skipped').length + ' skipped' : '', of('hidden').length ? of('hidden').length + ' hidden for 60 days' : ''].filter(Boolean);
+      var btn = h('button', { type: 'button', class: 'btn primary', text: 'Done', onclick: closeSheet });
+      add(body, h('div', { class: 'pc-end' }, h('h3', { text: q.length ? 'That\'s all of them' : 'No prices to check' }),
+        q.length ? h('p', null, saved.length + (saved.length === 1 ? ' price' : ' prices') + ' updated' + (saved.length ? ', ' + (change ? money(change, { sign: true }) + ' in value' : 'no change in value') : '') + '.') : null,
+        rest.length ? h('p', { class: 'note', text: rest.join(', ') + '.' }) : null, btn));
+      try { btn.focus(); } catch (e) { /* closed */ }
+    }
+    openSheet('Price check', body);
+    draw();
+  }
+
+  // ---------- offers (card page) ----------
+  // Type an offer: what it leaves after fees, against what you paid and against selling at today's value.
+  function offerBox(c) {
+    var offer = h('input', { class: 'input', type: 'number', min: '0', step: '0.01', inputmode: 'decimal', placeholder: '0.00' });
+    var venue = h('select', { class: 'input' }, TL.SALE_VENUES.map(function (v) { return h('option', { value: v, text: v, selected: v === (/psa vault/i.test(c.location || '') ? 'PSA Vault (eBay)' : 'eBay') }); }));
+    var res = h('div', { 'aria-live': 'polite' }), paid = TL.num(c.paid), evenLine = h('p', { class: 'note', style: 'margin:10px 0 0' });
+    function calc() {
+      clear(res);
+      evenLine.textContent = paid > 0 ? 'To get back the ' + money(paid) + ' you paid, it has to sell for about ' + money(TL.priceToNet(paid, venue.value), { whole: true }) + '.' : '';
+      var r = TL.checkOffer(c, offer.value, venue.value);
+      if (!r) return;
+      add(res, h('div', { class: 'offer' },
+        h('div', null, h('span', { class: 'eyebrow', text: 'You\'d keep' }), h('b', { class: 'num', text: money(r.net) }), h('span', { class: 'note', text: 'after ' + money(r.fee + r.ship) + ' in fees' + (r.ship ? ' and shipping' : '') })),
+        r.vsPaid != null ? h('div', null, h('span', { class: 'eyebrow', text: 'Against cost' }), h('b', { class: 'num ' + (r.vsPaid >= 0 ? 'gain' : 'loss'), text: money(r.vsPaid, { sign: true }) }), h('span', { class: 'note', text: 'you paid ' + money(paid) })) : null,
+        r.vsMarket != null ? h('div', null, h('span', { class: 'eyebrow', text: 'Against value' }), h('b', { class: 'num ' + (r.vsMarket >= 0 ? 'gain' : 'loss'), text: money(r.vsMarket, { sign: true }) }), h('span', { class: 'note', text: 'the offer is ' + Math.round(r.pct * 100) + '% of ' + money(c.value) })) : null));
+      if (r.belowFloor) add(res, h('p', { class: 'loss', style: 'margin:10px 0 0;font-weight:600', text: 'Under the ' + money(TL.cleanSell(c.sell).floor) + ' floor in your sell plan.' }));
+    }
+    offer.addEventListener('input', calc); venue.addEventListener('change', calc); calc();
+    return h('div', null, h('h4', { class: 'sub-h', text: 'Got an offer?' }), h('div', { class: 'grid-form' }, field('Offer', offer), field('Where', venue)), res, evenLine);
+  }
+
+  // ---------- open a box ----------
+  function boxOf(c) { return { id: c.id, name: [c.year, c.set, c.name, c.variant].filter(Boolean).join(' '), at: TL.today() }; }
+  // Pulls share the cost of what they came from. `src` is a sealed item to open, or {box, cards} of one already opened.
+  function openBox(c, group) {
+    var editing = !!group, have = editing ? 1 : TL.qtyOf(c), paid = editing ? group.box.cost : TL.num(c.paid);
+    var base = editing ? (group.cards[0] || {}) : c, meta = { category: base.category, set: editing ? '' : c.set, brand: base.brand, year: base.year };
+    var qty = h('input', { class: 'input', type: 'number', min: '1', max: String(have), step: '1', inputmode: 'numeric', value: '1' });
+    var cost = h('input', { class: 'input', type: 'number', min: '0', step: '0.01', inputmode: 'decimal', value: paid != null ? String(paid) : '', placeholder: '0.00' });
+    var how = h('select', { class: 'input' }, h('option', { value: 'value', text: 'By value' }), h('option', { value: 'even', text: 'Evenly' }));
+    var typed = h('textarea', { class: 'input', placeholder: 'Mandibuzz 145 $7.34\nBoldore 047/086 Master Ball $9.32', rows: '3' });
+    var find = h('input', { class: 'input', type: 'search', placeholder: 'Search your cards', autocomplete: 'off', 'aria-label': 'Search your cards' });
+    var on = {}, listEl = h('div', { class: 'pick-list' }), sum = h('div', { 'aria-live': 'polite' }), costTouched = false;
+    if (editing) group.cards.forEach(function (x) { on[x.id] = true; });
+    // pulls already sold took their share of the cost with them
+    var gone = editing ? group.sold.reduce(function (a, x) { return a + (TL.num(x.basis) || 0); }, 0) : 0;
+    function toShare() { var t = TL.num(cost.value); return t == null ? null : Math.max(0, Math.round((t - gone) * 100) / 100); }
+    var pool = S.cards.filter(function (x) { return !x.sealed && !x.example && x.id !== (c && c.id) && (!x.box || (editing && x.box.id === group.box.id)); })
+      .sort(function (a, b) { return (b.at || '') < (a.at || '') ? -1 : 1; });
+    function chosen() {
+      var a = pool.filter(function (x) { return on[x.id]; });
+      return a.concat(typed.value.split('\n').map(function (l) { return TL.parsePull(l, meta); }).filter(Boolean).map(function (x) { x.isNew = true; return x; }));
+    }
+    function drawList() {
+      clear(listEl);
+      var q = find.value.trim(), soon = Date.now() - 4 * 864e5;
+      var l = q ? pool.filter(function (x) { return on[x.id] || matchesQuery(x, q); }) : pool.filter(function (x) { return on[x.id] || (Date.parse(x.at) > soon && x.category === meta.category && !(TL.num(x.paid) > 0) && !x.grader); });
+      if (!l.length) add(listEl, h('p', { class: 'note', style: 'margin:0;padding:10px 12px', text: q ? 'No cards match.' : 'No cards added in the last few days. Search above, or type your pulls below.' }));
+      l.slice(0, 40).forEach(function (x) {
+        var cb = h('input', { type: 'checkbox', checked: !!on[x.id], 'aria-label': 'Include ' + (x.name || 'card'), onchange: function () { if (cb.checked) on[x.id] = true; else delete on[x.id]; calc(); } });
+        add(listEl, pickRow(x, cb, (TL.num(x.value) != null ? money(x.value * TL.qtyOf(x)) : 'No value')));
+      });
+    }
+    function calc() {
+      clear(sum);
+      var l = chosen(), total = toShare();
+      if (!l.length) return;
+      var sh = total != null ? TL.splitCost(total, l, how.value === 'even') : [], val = l.reduce(function (a, x) { return a + (TL.num(x.value) || 0) * TL.qtyOf(x); }, 0);
+      var none = l.filter(function (x) { return TL.num(x.value) == null; }).length;
+      add(sum, h('div', { class: 'table-wrap' }, h('table', { class: 'grade-table box-table' }, h('thead', null, h('tr', null, h('th', { text: 'Pull' }), h('th', { text: 'Worth' }), h('th', { text: 'Its cost' }))),
+        h('tbody', null, l.map(function (x, i) { var v = TL.num(x.value); return h('tr', null, h('td', null, (TL.qtyOf(x) > 1 ? TL.qtyOf(x) + '× ' : '') + x.name, x.isNew ? h('span', { class: 'note', text: ' new' }) : null), h('td', { text: v != null ? money(v * TL.qtyOf(x)) : '—' }), h('td', { text: sh.length ? money(sh[i]) : '—' })); }),
+          h('tr', { class: 'raw-row' }, h('td', null, h('b', { text: 'Total' })), h('td', null, h('b', { text: money(val) })), h('td', null, h('b', { text: total != null ? money(total) : '—' })))))),
+        total != null ? h('p', { class: val >= total ? 'gain' : 'loss', style: 'margin:10px 0 0;font-weight:600', text: val >= total ? 'Up ' + money(val - total) + ' on this one.' : 'Down ' + money(total - val) + ' on this one.' }) : h('p', { class: 'note', text: 'Enter what it cost to share it out.' }),
+        gone ? h('p', { class: 'note', style: 'margin:6px 0 0', text: money(gone) + ' of the cost already went with pulls you sold, so only the rest is shared here.' }) : null,
+        none && how.value === 'value' ? h('p', { class: 'note', style: 'margin:6px 0 0', text: plural(none, 'pull has', 'pulls have') + ' no value yet, so ' + (none === 1 ? 'it gets' : 'they get') + ' no share. Add a price after the name, or split evenly.' }) : null);
+    }
+    find.addEventListener('input', debounce(drawList, 120)); typed.addEventListener('input', debounce(calc, 200)); how.addEventListener('change', calc);
+    cost.addEventListener('input', function () { costTouched = true; calc(); });
+    qty.addEventListener('input', function () { var n = Math.max(1, Math.min(have, parseInt(qty.value, 10) || 1)); if (!costTouched && paid != null) cost.value = String(Math.round(paid * n * 100) / 100); calc(); });
+    drawList();
+    var busy = false;
+    openSheet(editing ? 'Pulls from ' + group.box.name : 'Open ' + (c.name || 'this'), h('form', { onsubmit: function (e) {
+      e.preventDefault();
+      if (busy) return;
+      var l = chosen(), total = TL.num(cost.value), n = Math.max(1, Math.min(have, parseInt(qty.value, 10) || 1));
+      if (!l.length) { toast('Pick or type at least one pull.'); return; }
+      if (total == null || total < 0) { toast('Enter what it cost, or 0.'); cost.focus(); return; }
+      busy = true;
+      var sh = TL.splitCost(toShare(), l, how.value === 'even'), stamp = nowIso(), day = TL.today();
+      var box = editing ? Object.assign({}, group.box, { cost: total }) : Object.assign(boxOf(c), { id: c.id + '-' + Date.now().toString(36), cost: total });
+      var undo = [], work = l.map(function (x, i) {
+        var each = Math.round(sh[i] / TL.qtyOf(x) * 100) / 100, card;
+        if (x.isNew) {
+          card = Object.assign({}, x, { id: TL.makeId('c'), at: stamp, upd: stamp, location: 'Just pulled', paid: each, paidAt: (editing ? '' : c.paidAt) || day, box: box });
+          delete card.isNew;
+          if (S.index && card.category === 'pokemon' && card.number) { var m = TL.pokeMatch(S.index, card, 1)[0]; if (m && m.score >= 7) card.ptcg = m.card.id; }
+          if (card.value != null) { card.valueAt = day; card.valueSrc = 'Other'; card.history = TL.pushHistory([], day, card.value, 'Other'); }
+          undo.push(function () { return deleteCard(card.id); });
+        } else {
+          var cur = findCard(x.id) || x;
+          card = Object.assign({}, cur, { paid: each, paidAt: cur.paidAt || (editing ? '' : c.paidAt) || day, box: box, upd: stamp });
+          undo.push(function () { return saveCard(cur); });
+        }
+        return card;
+      });
+      if (editing) group.cards.forEach(function (x) { if (on[x.id]) return; var cur = findCard(x.id) || x, nx = Object.assign({}, cur, { upd: stamp }); delete nx.box; delete nx.paid; work.push(nx); undo.push(function () { return saveCard(cur); }); });
+      work.reduce(function (p, card) { return p.then(function () { return saveCard(card); }); }, Promise.resolve()).then(function () {
+        if (editing) return null;
+        var cur = findCard(c.id) || c, left = TL.afterSale(cur, n);
+        undo.push(function () { return saveCard(cur); });
+        return left ? saveCard(Object.assign(left, { upd: stamp })) : deleteCard(c.id);
+      }).then(function () {
+        closeSheet(); refresh();
+        toast(editing ? 'Cost shared over ' + plural(l.length, 'pull') + '.' : (c.name || 'Box') + ' opened. Its cost is shared over ' + plural(l.length, 'pull') + '.', { label: 'Undo', run: function () { undo.reduce(function (p, f) { return p.then(f); }, Promise.resolve()).then(function () { toast('Put back.'); refresh(); }).catch(function () {}); } });
+      }, function () { busy = false; });
+    } },
+      h('p', { class: 'note', style: 'margin:0 0 12px', text: editing ? 'Add or remove pulls and the cost is shared out again. Removing one clears its cost.' : 'Pick what you pulled. The cost is shared over the pulls, and the ' + (have > 1 ? 'count of sealed ones goes down.' : 'sealed item leaves your vault.') }),
+      h('div', { class: 'grid-form' }, have > 1 ? field('How many opened', qty) : null, field(have > 1 ? 'Cost of those' : 'Cost', cost), field('Share the cost', how)),
+      h('h4', { class: 'sub-h', text: 'Cards in your vault' }), h('div', { style: 'margin-bottom:8px' }, find), listEl,
+      h('h4', { class: 'sub-h', text: 'Or type them, one per line' }), field('Name, number and value', typed),
+      h('h4', { class: 'sub-h', text: 'How it splits' }), sum,
+      h('div', { class: 'btn-row', style: 'margin-top:16px' }, h('button', { type: 'submit', class: 'btn primary', text: editing ? 'Save pulls' : 'Open it' }), h('button', { type: 'button', class: 'btn', text: 'Cancel', onclick: function () { if (c) openCard(c.id); else closeSheet(); } }))));
+    calc();
+  }
+  function boxRow(g) {
+    var n = g.cards.length + g.sold.length, top = g.cards.slice().sort(function (a, b) { return (TL.num(b.value) || 0) - (TL.num(a.value) || 0); })[0] || (g.sold[0] && g.sold[0].card) || {};
+    return h('button', { type: 'button', class: 'row', onclick: function () { openBox(null, g); } }, h('div', { class: 'th' }, faceImg(top)),
+      h('div', { class: 'r-main' }, h('strong', { text: g.box.name }), h('span', { text: [plural(n, 'pull'), g.box.cost != null ? 'cost ' + money(g.box.cost) : '', g.sold.length ? money(g.net) + ' from sales' : ''].filter(Boolean).join(' · ') }), h('span', { text: g.box.at ? 'Opened ' + fmtDate(g.box.at) : '' })),
+      h('div', { class: 'r-val' }, h('strong', { text: money(g.value + g.net) }), g.diff != null ? h('span', { class: g.diff >= 0 ? 'gain' : 'loss', text: money(g.diff, { sign: true }) }) : null));
   }
 
   // ---------- needs attention (vault page) ----------
@@ -6028,13 +6787,21 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
       item('tag', x.c.name + ' ' + [x.c.variant, TL.gradeLabel(x.c)].filter(Boolean).join(', ') + (x.s.kind === 'hit' ? ' reached its sell target' : ' is under its floor'), signalText(x.c, x.s), 'Open', function () { S.folds.sell = true; openCard(x.c.id); }, x.s.kind);
     });
     if (sigs.length > 3) item('tag', few(sigs.length - 3, 'more card', 'more cards') + ' at a sell target or floor', '', 'Show', function () { showFilter('plan'); });
+    ckDeals().filter(function (d) { return d.listing.endsAt && Date.parse(d.listing.endsAt) < Date.now(); }).slice(0, 2).forEach(function (d) {
+      item('search', 'Did you win the ' + (d.card.name || 'listing') + '?', ckEnds(d) + (d.listing.price != null ? ', last seen at ' + money(d.listing.price) : ''), 'Open', function () { go('check'); });
+    });
+    var coming = cards.map(function (c) { return { c: c, a: TL.arrivalOf(c) }; }).filter(function (x) { return x.a; });
+    if (coming.length) {
+      var paidFor = coming.reduce(function (a, x) { return a + (TL.num(x.c.paid) || 0) * TL.qtyOf(x.c); }, 0);
+      item('vault', few(coming.length, 'item is', 'items are') + ' on the way', (paidFor ? money(paidFor, { whole: true }) + ' paid. ' : '') + 'Mark each one when it arrives', 'Check in', openArrivals);
+    }
     var out = inStage('out'), late = out.filter(function (c) { return c.grading && c.grading.backBy && c.grading.backBy < today; }), undated = out.filter(function (c) { return !(c.grading && c.grading.backBy); });
     if (late.length) item('slab', few(late.length, 'card is', 'cards are') + ' past the grading return date', late.slice(0, 3).map(function (c) { return c.name; }).join(', '), 'Open', function () { go('grading'); });
     if (undated.length) item('slab', few(undated.length, 'item is', 'items are') + ' out for grading with no return date', undated.slice(0, 3).map(function (c) { return c.name; }).join(', ') + (undated.length > 3 ? '…' : ''), 'Add dates', function () { go('grading'); });
     var stack = inStage('stack').length;
     if (stack >= bulkMin()) item('slab', 'Your bulk stack is ready to send', stack + ' cards, and PSA Bulk takes ' + bulkMin() + ' or more', 'Open', function () { go('grading'); });
-    var stale = cards.filter(function (c) { return TL.isStale(c, today); });
-    if (stale.length) item('trend', few(stale.length, 'price is', 'prices are') + ' more than two weeks old', 'Cards worth $5 and up, ' + money(stale.reduce(function (a, c) { return a + TL.num(c.value) * TL.qtyOf(c); }, 0), { whole: true }) + ' in all', 'Show', function () { showFilter('stale'); });
+    var soft = TL.priceQueue(cards, today);
+    if (soft.count) item('trend', few(soft.count, 'price', 'prices') + ' to check', 'Estimates, what you paid, or over two weeks old: ' + money(soft.value, { whole: true }) + ' in all', 'Price check', openPriceCheck);
     var certs = cards.filter(TL.needsCert);
     if (certs.length) item('check', few(certs.length, 'slab has', 'slabs have') + ' no cert number', certs.slice(0, 3).map(function (c) { return c.name; }).join(', '), certs.length === 1 ? 'Add it' : 'Show', function () { if (certs.length === 1) editCard(certs[0]); else showFilter('nocert'); });
     var dups = TL.duplicates(cards, S.meta && S.meta.dis);
@@ -6074,14 +6841,28 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
   }
 
 
-  // ---------- check a listing ----------
-  // Screenshots of a listing go in. Out come a pre-grade, the odds of each grade, and the most to bid to grade the card
+  // ---------- check a card ----------
+  // One photo goes in; the card, its likely grade and what it's worth come out first (ckStart runs the steps, ckAnswer
+  // draws them). Everything behind that answer is one tap away: with a listing's photos or screenshots it gives a pre-grade, the odds of each grade, and the most to bid to grade the card
   // or to keep it raw, after sales tax, shipping, PSA's fee and eBay's selling fee. A listing worth watching is saved
   // as a deal and becomes a card when it's won.
   var CK_G = ['10', '9', '8', '7'];
   var CK_LABEL = { '10': 'PSA 10', '9': 'PSA 9', '8': 'PSA 8', '7': 'PSA 7 or lower' };
-  S.check = { photos: [], card: {}, graded: false, listing: {}, prices: {}, priceSrc: {}, odds: null, scan: null, flags: [], status: '', busy: false, dealId: null };
+  // q: how far each step is ('' not run, 'busy', 'done', 'fail'); est: Claude's own guesses {v, lo, hi}, kept apart from
+  // prices so the bidding math never rests on a guess unless the owner asks for it; tok: run numbers, so a late answer
+  // from an earlier run is dropped.
+  function ckNew() {
+    return { photos: [], card: {}, graded: false, listing: {}, prices: {}, priceSrc: {}, priceAt: {}, odds: null, scan: null, flags: [], status: '', dealId: null,
+      q: { read: '', grade: '', price: '' }, tok: { read: 0, grade: 0, price: 0 }, est: {}, estConf: null, sides: null, looked: false, isCard: true, many: false, idSure: '', idNote: '', err: {}, open: false,
+      checkId: null, checkDay: '', checkAt: '', logSig: '', logP: null, guideUrl: '' };
+  }
+  S.check = ckNew();
   S.deals = [];
+  S.checks = []; // every finished check, newest first on the page
+  S.ckHist = { q: '', n: 8 };
+  var ckView = null, ckHistView = null; // the open Check page's painters: all of it, and its History alone
+  function ckPaint(ck) { if (mounted === 'check' && ckView && (!ck || ck === S.check)) ckView(); }
+  function ckBusy(ck) { return ck.q.read === 'busy' || ck.q.grade === 'busy' || ck.q.price === 'busy'; }
   function ckNum(v) { var n = TL.num(v); return n != null && isFinite(n) ? n : null; }
   function ckTax() { var v = ckNum(lsGet('ckTax', 0)); return v != null && v >= 0 ? v : 0; }
   function ckCushion() { var v = ckNum(lsGet('ckCushion', 10)); return v != null && v >= 0 ? v : 10; }
@@ -6160,16 +6941,19 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
   }
   function ckPrompt(n) {
     return [
-      'You are helping a collector decide whether to buy a trading card that is listed for sale. The ' + n + ' image' + (n > 1 ? 's are' : ' is') + ' from one listing: phone screenshots of a marketplace app (the photo viewer, the item page, or a price guide), or photos of the card.',
+      'You are helping a collector decide whether to buy a trading card that is listed for sale. The ' + n + ' image' + (n > 1 ? 's are' : ' is') + ' of one card: photos the collector took, or phone screenshots of one listing in a marketplace app (the photo viewer, the item page, or a price guide).',
       'Reply with only JSON:',
-      '{"card": {"category": "pokemon", "name": "Charizard", "year": 2000, "brand": "Wizards of the Coast", "set": "Base Set 2", "number": "4/130", "variant": "Holo", "rookie": false, "auto": false, "serial": ""},',
+      '{"isCard": true, "cards": 1, "idSure": "high", "idNote": "",',
+      ' "card": {"category": "pokemon", "name": "Charizard", "year": 2000, "brand": "Wizards of the Coast", "set": "Base Set 2", "number": "4/130", "variant": "Holo", "rookie": false, "auto": false, "serial": ""},',
       ' "graded": false, "grader": "", "grade": "", "cert": "",',
       ' "listing": {"title": "", "price": 290, "type": "auction", "bids": 12, "timeLeft": "3h 48m", "shipping": 6.03, "condition": "", "authenticityGuarantee": false, "vaultEligible": false, "seller": "", "feedback": null},',
       ' "seen": {"raw": null, "psa8": null, "psa9": null, "psa10": null, "note": ""},',
       ' "photos": [{"i": 0, "kind": "front"}],',
       ' "flags": []}',
       'Rules:',
-      '- "category" is "baseball", "basketball", "football", "pokemon", "starwars", "memorabilia" or "other". Read the card and the listing title; leave a field empty or null when you cannot tell.',
+      '- "isCard": false when no image shows a trading card (raw or in a slab). "cards": how many different cards the images are about; a listing\'s suggested items do not count.',
+      '- "category" is "baseball", "basketball", "football", "pokemon", "starwars", "memorabilia" or "other". Read the card and the listing title; leave a field empty or null when you cannot tell. Sets keep coming out after your knowledge ends, so read what is printed (card number, set code, copyright year, parallel marks) rather than guessing; if you do not know the set, give the printed set code as "set".',
+      '- "idSure": "high", "medium" or "low": how sure you are of the exact card, set and variant. When it is not high, "idNote" says in at most 12 words what you could not tell and why it matters for the price (for example "Could be Shadowless or Unlimited"), else "".',
       '- Money in US dollars as plain numbers; null when not shown. "price" is the current bid or the Buy It Now price shown. "shipping" is 0 for free shipping.',
       '- "type" is "auction", "buy_it_now", "best_offer" or "unknown". "timeLeft" exactly as shown (for example "3h 48m"), else "".',
       '- "seen": only sale prices printed in a screenshot of sold listings or a price guide for this exact card and grade (raw, PSA 8, PSA 9, PSA 10): give the middle of what is shown, else null. Never estimate a price yourself.',
@@ -6190,37 +6974,79 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     return t || 'This card';
   }
   // Prices already in your vault for the same card (same name and number), so a re-check starts from them.
+  // The version has to match too: a Silver Prizm is not the base card, though "Draft Pick" or "Holo" on one side and not
+  // the other is only a description. Compares the words that name a parallel or print run, and whether it's signed.
+  var CK_VERSION = /^(gold|silver|red|blue|green|orange|purple|pink|black|white|bronze|platinum|sapphire|aqua|teal|yellow|camo|neon|rainbow|tiger|zebra|snakeskin|refractor|superfractor|xfractor|fractor|wave|shimmer|mojo|cracked|ice|atomic|disco|scope|lazer|laser|velocity|hyper|reverse|pattern|1st|first|shadowless|stamped|prerelease|staff|tiffany|patch|jersey|relic|printing|variation|sp|ssp)$/;
+  function ckVersion(c) {
+    return TL.norm(c.variant).split(' ').filter(function (w) { return CK_VERSION.test(w); }).sort().join(' ') + (c.auto ? ' auto' : '') + (String(c.serial || '').split('/')[1] ? ' /' + String(c.serial).split('/')[1] : '');
+  }
   function ckFromVault() {
-    var c = S.check.card || {}, nm = TL.norm ? TL.norm(c.name) : String(c.name || '').toLowerCase(), no = String(c.number || '').replace(/^#/, '').toLowerCase();
+    var ck = S.check, c = ck.card || {}, nm = TL.norm(c.name), no = TL.normNum(c.number);
     if (!nm) return null;
-    var hit = S.cards.filter(function (x) {
-      var xn = TL.norm ? TL.norm(x.name) : String(x.name || '').toLowerCase();
-      return xn === nm && (!no || String(x.number || '').replace(/^#/, '').toLowerCase() === no) && (!c.set || !x.set || (TL.norm ? TL.norm(x.set) === TL.norm(c.set) : true));
-    })[0];
+    var hits = S.cards.filter(function (x) {
+      return TL.norm(x.name) === nm && TL.normNum(x.number) === no && (no || TL.norm(x.set) === TL.norm(c.set)) && (!c.set || !x.set || TL.norm(x.set) === TL.norm(c.set))
+        && ckVersion(x) === ckVersion(c);
+    });
+    if (ck.graded) {
+      var same = hits.filter(function (x) { return x.grader && TL.norm(x.grader) === TL.norm(ck.grader) && String(x.grade || '') === String(ck.grade || '') && TL.num(x.value) > 0; })[0];
+      return same ? { card: same, raw: null, vals: {}, slab: { v: TL.num(same.value), src: same.valueSrc || 'your value', at: same.valueAt || '' } } : null;
+    }
+    var hit = hits.filter(function (x) { return !x.grader; })[0] || hits[0];
     if (!hit) return null;
     var inp = TL.gradeInputs(hit, nowIso());
-    return { card: hit, raw: inp.raw && !hit.grader ? inp.raw.v : null, vals: inp.vals || {} };
+    return { card: hit, raw: inp.raw && !hit.grader ? inp.raw : null, vals: inp.vals || {}, slab: null };
   }
-  function ckSetPrice(k, v, src) {
+  function ckVaultPrices(ck) {
+    var v = ckFromVault();
+    if (!v) return;
+    if (v.card.guideUrl) ck.guideUrl = v.card.guideUrl;
+    var put = function (k, x) { if (x && ck.prices[k] == null) ckSetPrice(k, x.v, 'Your Toploader', { src: x.src, at: x.at }); };
+    if (ck.graded) put('slab', v.slab);
+    else { put('raw', v.raw); CK_G.forEach(function (g) { put(g, v.vals[g]); }); }
+  }
+  // info: {src, at} says more about where the price came from and when, for the answer's own label
+  function ckSetPrice(k, v, src, info) {
     if (!(v > 0)) return;
     S.check.prices[k] = Math.round(v * 100) / 100;
     S.check.priceSrc[k] = src;
+    S.check.priceAt[k] = { src: info && info.src || '', at: String(info && info.at || TL.today()).slice(0, 10) };
   }
-  async function ckRead(redraw) {
-    var ck = S.check;
-    if (!S.ai || !S.aiImages || !ck.photos.length) return;
-    ck.busy = true; ck.status = 'Claude is reading the listing…'; redraw();
+  // Runs the whole estimate on the photos: read the card, then grade it and price it side by side.
+  async function ckStart(ck) {
+    ck.tok.read++; ck.tok.grade++; ck.tok.price++;
+    var run = ck.tok.read;
+    if (ck.stopScan) ck.stopScan();
+    ck.q = { read: 'busy', grade: '', price: '' }; ck.err = {}; ck.status = ''; ckPaint(ck);
+    // Claude may still be connecting when a photo goes in right after the page opens
+    if (S.capsReady) await Promise.race([S.capsReady, sleep(12000)]);
+    if (S.check !== ck || ck.tok.read !== run) return;
+    if (S.ai && S.aiImages) await ckRead(ck, run);
+    else ck.q.read = 'off';
+    if (S.check !== ck || ck.tok.read !== run) return;
+    ckPaint(ck);
+    if (ck.isCard === false) return;
+    ckGrade(ck); ckPrice(ck);
+  }
+  async function ckRead(ck, run) {
     try {
       var n = Math.max(1, Math.min(S.aiMax || 1, ck.photos.length, 6));
       var imgs = [];
-      for (var i = 0; i < n; i++) imgs.push(await drawBlob(await loadBitmap(ck.photos[i].file), 1400, 0.85));
+      for (var i = 0; i < n; i++) { var pf = await ckPhotoFile(ck.photos[i]); if (pf) imgs.push(await drawBlob(await loadBitmap(pf), 1400, 0.85)); }
       var res = await S.ai.json(ckPrompt(n), { images: imgs });
-      if (!res || typeof res !== 'object') throw new Error('empty');
-      ck.card = Object.assign({}, ck.card, ckCardFrom(res.card));
-      ck.graded = res.graded === true || /^(true|yes)$/i.test(String(res.graded));
-      ck.grader = ck.graded ? String(res.grader || 'PSA').slice(0, 12) : '';
-      ck.grade = ck.graded ? String(res.grade || '').slice(0, 12) : '';
-      ck.cert = ck.graded ? String(res.cert || '').replace(/[^\d]/g, '').slice(0, 12) : '';
+      if (S.check !== ck || ck.tok.read !== run) return;
+      if (!res || typeof res !== 'object') throw { code: 'invalid_json' };
+      ck.isCard = !(res.isCard === false || /^false$/i.test(String(res.isCard)));
+      ck.many = ckNum(res.cards) > 1;
+      ck.idSure = /^(high|medium|low)$/.test(String(res.idSure)) ? res.idSure : '';
+      ck.idNote = ck.idSure === 'high' ? '' : TL.str(res.idNote).slice(0, 140);
+      // a card the owner typed in stays as typed
+      if (!ck.typed) {
+        ck.card = Object.assign({}, ck.card, ckCardFrom(res.card));
+        ck.graded = res.graded === true || /^(true|yes)$/i.test(String(res.graded));
+        ck.grader = ck.graded ? String(res.grader || 'PSA').slice(0, 12) : '';
+        ck.grade = ck.graded ? String(res.grade || '').slice(0, 12) : '';
+        ck.cert = ck.graded ? String(res.cert || '').replace(/[^\d]/g, '').slice(0, 12) : '';
+      }
       var L = res.listing || {};
       ck.listing = {
         title: TL.str(L.title).slice(0, 200), price: ckNum(L.price), type: ['auction', 'buy_it_now', 'best_offer'].indexOf(L.type) >= 0 ? L.type : 'unknown',
@@ -6250,27 +7076,196 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
         else if (ck.photos[i].role !== 'front' && ck.photos[i].role !== 'back') ck.photos[i].role = '';
       });
       ck.flags = (Array.isArray(res.flags) ? res.flags : []).map(TL.str).filter(Boolean).slice(0, 4).map(function (s) { return s.slice(0, 200); });
-      var v = ckFromVault();
-      if (v) {
-        if (ck.prices.raw == null && v.raw) ckSetPrice('raw', v.raw, 'Your Toploader');
-        CK_G.forEach(function (g) { if (ck.prices[g] == null && v.vals[g]) ckSetPrice(g, v.vals[g].v, 'Your Toploader'); });
-      }
-      ck.status = '';
+      ck.q.read = 'done';
     } catch (e) {
-      ck.status = e && e.name === 'AbortError' ? '' : 'Claude could not read the listing. Fill in the card and price below.';
+      if (S.check !== ck || ck.tok.read !== run) return;
+      ck.q.read = 'fail'; ck.err.read = aiFail(e, true) || 'Claude could not read the photo.';
     }
-    ck.busy = false; redraw();
   }
-  async function ckLookUp(redraw) {
-    var ck = S.check;
+  // The likely grade: pregrade.html measures the photos out of sight, then Claude looks at the corners, edges and surface
+  // through it. The measured grade shows as soon as it's in; the second look replaces it.
+  function ckGrade(ck) {
+    if (ck.stopScan) ck.stopScan();
+    if (ck.graded) { ck.q.grade = ''; return Promise.resolve(); }
+    var run = ++ck.tok.grade, live = function () { return S.check === ck && ck.tok.grade === run; };
+    var side = function (r) { return ck.photos.filter(function (p) { return p.role === r; })[0]; };
+    var f = side('front'), b = side('back');
+    if (!f) { ck.q.grade = 'fail'; ck.err.grade = 'None of the photos shows the front of the card.'; ckPaint(ck); return Promise.resolve(); }
+    ck.q.grade = 'busy'; ck.err.grade = ''; ckPaint(ck);
+    return new Promise(function (resolve) {
+      var got = false, timer = null, lend = lendAI(function () { return frame; });
+      var frame = h('iframe', { src: 'pregrade.html#embed', title: 'Pre-grade scan', class: 'ck-scan', tabindex: '-1', 'aria-hidden': 'true' });
+      function wait(ms) { clearTimeout(timer); timer = setTimeout(function () { end(got ? 'done' : 'fail'); }, ms); }
+      function end(state) {
+        clearTimeout(timer); window.removeEventListener('message', onMsg); lend.stop();
+        if (frame.parentNode) frame.parentNode.removeChild(frame);
+        if (ck.stopScan === stop) ck.stopScan = null;
+        if (live() && state) { ck.q.grade = state; if (state === 'fail' && !ck.err.grade) ck.err.grade = 'The photo could not be measured.'; ckPaint(ck); ckLog(ck); }
+        resolve();
+      }
+      function stop() { end(''); }
+      async function onMsg(e) {
+        if (!frame.contentWindow || e.source !== frame.contentWindow) return;
+        var m = e.data || {};
+        if (m.type === 'pg:ready') {
+          var ff = await ckPhotoFile(f), bf = b ? await ckPhotoFile(b) : null;
+          if (!live()) { stop(); return; }
+          if (!ff) { end('fail'); return; }
+          try { frame.contentWindow.postMessage({ type: 'pg:init', auto: true, title: ckTitle(), front: ff, back: bf, ai: S.ai && S.aiImages ? { max: S.aiMax || 1 } : null, history: ckHistory(ck) }, '*'); } catch (x) { end('fail'); }
+          wait(45000);
+        } else if (m.type === 'pg:est') {
+          if (!live()) { stop(); return; }
+          if (m.result && ckTakeScan(ck, m.result)) got = true;
+          if (m.stage === 'final') end(got ? 'done' : 'fail');
+          else { ckPaint(ck); wait(90000); }
+        } else lend.handle(m);
+      }
+      ck.stopScan = stop;
+      window.addEventListener('message', onMsg);
+      document.body.appendChild(frame);
+      wait(25000);
+    });
+  }
+  // A scan result (from the hidden run or the full scanner) onto the check. Chances the owner typed stay.
+  function ckTakeScan(ck, r, manual) {
+    var pg = cleanPregrade(Object.assign({}, r, { at: TL.today() }));
+    if (!pg) return null;
+    ck.scan = pg; ck.sides = ckSides(r.sides, r.issues); ck.looked = !!r.looked;
+    if (manual) ck.oddsTyped = false;
+    if (!ck.oddsTyped) {
+      var tot = CK_G.reduce(function (a, g) { return a + (pg.odds[g] || 0); }, 0) || 1;
+      ck.odds = {}; CK_G.forEach(function (g) { ck.odds[g] = Math.round((pg.odds[g] || 0) / tot * 100); });
+    }
+    return pg;
+  }
+  function ckSides(o, issues) {
+    var one = function (x) {
+      if (!x || typeof x !== 'object') return null;
+      return { full: !!x.full, tight: !!x.tight, cut: !!x.cut, holder: !!x.holder, manual: !!x.manual, locked: ckNum(x.locked) || 0, px: ckNum(x.px) || 0, quality: ckNum(x.quality) || 0, weak: (Array.isArray(x.weak) ? x.weak : []).map(TL.str).slice(0, 6) };
+    };
+    return o && typeof o === 'object' ? { front: one(o.front), back: one(o.back), issues: (Array.isArray(issues || o.issues) ? issues || o.issues : []).map(TL.str).slice(0, 4) } : null;
+  }
+  // Where the card has been sets the scanner's starting point: a listing marked played, or an old card, starts lower.
+  function ckHistory(ck) {
+    var cond = String(ck.listing.condition || '').toLowerCase(), yr = ckNum(ck.card.year);
+    return /played|\blp\b|\bmp\b|\bhp\b|damaged|poor|crease/.test(cond) ? 'handled' : yr && yr < 2008 ? 'vintage' : 'sleeved';
+  }
+  // What it's worth: prices already known, then a price guide where the built-in browser is there to read it, then
+  // Claude's own guess for whatever is still missing.
+  // old: what a past check showed. It comes back when nothing newer turns up.
+  async function ckPrice(ck, old) {
+    var run = ++ck.tok.price, live = function () { return S.check === ck && ck.tok.price === run; };
+    if (!ck.card.name) { ck.q.price = ''; ckPaint(ck); return; }
+    ck.q.price = 'busy'; ck.err.price = ''; ckVaultPrices(ck); ckPaint(ck);
+    var lacks = function (ks) { return ks.some(function (k) { return !(ck.prices[k] > 0); }); };
+    if (canPull() && lacks(ck.graded ? ['slab'] : ['raw', '10', '9'])) {
+      await ckLookUp(ck, live);
+      if (!live()) return;
+      ckPaint(ck);
+    }
+    if (lacks(ck.graded ? ['slab'] : ['raw'].concat(CK_G)) && S.ai) {
+      try {
+        var r = await S.ai.json(ckValuePrompt(ck));
+        if (!live()) return;
+        ck.est = ckCleanEst(r); ck.estConf = r && ckNum(r.confidence); ck.estAt = TL.today();
+      } catch (e) {
+        if (!live()) return;
+        ck.err.price = aiFail(e, true) || 'Claude could not value this card.';
+      }
+    }
+    if (old && !ckValue(ck, ck.graded ? 'slab' : 'raw')) {
+      Object.assign(ck, old);
+      ck.err.price = (ck.err.price || 'Nothing newer turned up.') + ' These are the earlier values.';
+      ck.q.price = 'fail'; ckPaint(ck); return;
+    }
+    ck.q.price = ck.err.price ? 'fail' : 'done'; ckPaint(ck); ckLog(ck);
+  }
+  // Values a past check again: prices typed in or read off a screenshot stay, the rest is looked up fresh.
+  function ckReprice(ck) {
+    var old = plain({ prices: ck.prices, priceSrc: ck.priceSrc, priceAt: ck.priceAt, est: ck.est, estConf: ck.estConf == null ? null : ck.estConf, estAt: ck.estAt || '' });
+    ckDropPrices(ck); ck.est = {};
+    return ckPrice(ck, old);
+  }
+  function ckDropPrices(ck) {
+    Object.keys(ck.prices).forEach(function (k) { if (['You', 'Your screenshot'].indexOf(ck.priceSrc[k]) < 0) { delete ck.prices[k]; delete ck.priceSrc[k]; delete ck.priceAt[k]; } });
+  }
+  function ckValuePrompt(ck) {
+    var c = Object.assign({ id: 'check' }, ck.card, ck.graded ? { grader: ck.grader, grade: ck.grade } : {}), known = {}, b = cardBrief(c);
+    delete b.id;
+    Object.keys(ck.prices).forEach(function (k) { if (ck.prices[k] > 0) known[k === 'raw' || k === 'slab' ? k : 'PSA ' + k] = ck.prices[k]; });
+    return [
+      'Estimate the current US market value in USD of one trading card, for the exact card and parallel given. Today is ' + TL.today() + '. Your price knowledge is older than that.',
+      'Card: ' + JSON.stringify(b),
+      ck.idNote ? 'Not certain about the card: ' + ck.idNote : '',
+      Object.keys(known).length ? 'Prices already known for it, newer than your knowledge. Scale from them: ' + JSON.stringify(known) : '',
+      'Reply with only JSON: ' + (ck.graded
+        ? '{"slab": [value, low, high], "confidence": 0-1}, where "slab" is what it sells for in the grade on its label.'
+        : '{"raw": [value, low, high], "10": [value, low, high], "9": null, "8": null, "7": null, "6": null, "5": null, "4": null, "3": null, "2": null, "1": null, "confidence": 0-1}, where "raw" is an ungraded near mint copy and each number is that PSA grade.'),
+      'Give a value only where you know real sales of this card, or of close equivalents (same set, parallel and player tier) to scale from; low and high are the range you would expect a sale to land in. Use null where you would be making it up, for grades this card is not sold in, and for every price when the set came out after your knowledge ends.',
+    ].filter(Boolean).join('\n');
+  }
+  function ckCleanEst(r) {
+    var out = {};
+    ['slab', 'raw'].concat(TL.GRADE_ROWS.map(function (x) { return x[0]; }), ['6', '5', '4', '3', '2', '1']).forEach(function (k) {
+      var x = r && r[k], a = Array.isArray(x) ? x : x && typeof x === 'object' ? [x.value, x.low, x.high] : [x];
+      var v = ckNum(a[0]), lo = ckNum(a[1]), hi = ckNum(a[2]);
+      if (!(v > 0) || v > 1e7) return;
+      out[k] = { v: Math.round(v * 100) / 100, lo: lo > 0 ? Math.min(lo, v) : null, hi: hi > 0 ? Math.max(hi, v) : null };
+    });
+    return out;
+  }
+  function ckGuessDay(ck) { return ck.estAt || ck.day || String(ck.savedAt || '').slice(0, 10) || TL.today(); }
+  // The value to show for 'raw', 'slab' or a PSA grade: a known price first, else Claude's guess, else null.
+  function ckValue(ck, k) {
+    var p = ck.prices[k];
+    if (p > 0) {
+      var a = ck.priceAt[k] || {}, src = ck.priceSrc[k] || '', at = a.at || (ck.savedAt || '').slice(0, 10);
+      if (src === 'You') return { v: p, from: 'Typed in by you', guess: false };
+      return { v: p, from: [src === 'Your Toploader' ? 'Saved in Toploader' + (a.src ? ' (' + a.src.replace(/^Your value \((.*)\)$/, '$1') + ')' : '') : src || 'Saved price', at ? fmtDate(at) : ''].filter(Boolean).join(', '),
+        guess: /claude/i.test(src + a.src) };
+    }
+    var e = ck.est && ck.est[k];
+    return e ? { v: e.v, lo: e.lo, hi: e.hi, from: 'Claude\'s guess' + (ckGuessDay(ck) !== TL.today() ? ', ' + fmtDate(ckGuessDay(ck)) : ''), guess: true } : null;
+  }
+  // How far to trust the grade, and why.
+  function ckTrust(ck) {
+    var sc = ck.scan; if (!sc) return null;
+    var why = [], small = [], low = ck.many, back = ck.photos.some(function (p) { return p.role === 'back'; });
+    var said = (ck.sides && ck.sides.issues || []).join(' ').toLowerCase(), edges = false;
+    if (ck.many) why.push('more than one card in the photos');
+    ['front', 'back'].forEach(function (k) {
+      var s = ck.sides && ck.sides[k]; if (!s) return;
+      var weak = function (w) { return s.weak.indexOf(w) >= 0; }, on = k === 'back' ? ' on the back' : '';
+      if (!s.manual) {
+        if (s.cut) { edges = true; why.push('part of the ' + k + ' is cut off'); }
+        else if (s.full ? !s.tight : s.locked < 3 || s.px < 250) { edges = true; why.push('the card\'s edges weren\'t clear' + on); }
+        else if (s.tight) small.push(k + ' cropped to the card, so its edges are a guess');
+      }
+      if (weak('Glare') || k === 'front' && /glare|reflect|shine/.test(said)) why.push('glare on the ' + k);
+      if (weak('Sharpness') || k === 'front' && /blur|out of focus|soft/.test(said)) why.push('blurry ' + k + ' photo');
+      if (s.holder || k === 'front' && /sleeve|toploader|top loader|holder|one-touch|plastic/.test(said)) small.unshift('read through a sleeve or holder');
+      if (weak('Straight on')) small.push(k + ' shot at an angle');
+      if (weak('Resolution')) small.push('small ' + k + ' photo');
+    });
+    low = low || edges;
+    if (!back) why.splice(1, 0, 'front photo only');
+    if (ck.sides && !ck.looked && ck.q.grade !== 'busy') why.push('measured without Claude\'s look at the wear');
+    why = why.concat(small).filter(function (x, n, a) { return a.indexOf(x) === n; });
+    var lv = low || sc.conf < 0.5 ? 'Low' : sc.conf < 0.72 || !back ? 'Medium' : 'High';
+    return { level: lv, why: why.slice(0, 3), edges: edges };
+  }
+  async function ckLookUp(ck, live) {
+    live = live || function () { return S.check === ck; };
     var tmp = Object.assign({ id: 'check' }, ck.card, ck.graded ? { grader: ck.grader, grade: ck.grade } : {});
     var key = TL.sourcesFor(tmp).filter(function (k) { return TL.SOURCES[k].kind === 'guide'; })[0];
-    if (!key || !canPull()) { ck.status = 'Price look-up needs the built-in browser. Type the prices in instead.'; redraw(); return; }
-    ck.busy = true; ck.status = 'Opening ' + TL.SOURCES[key].label + '…'; redraw();
+    if (!key || !canPull()) { ck.status = 'Price look-up needs the built-in browser. Type the prices in instead.'; ckPaint(ck); return; }
+    ck.status = 'Opening ' + TL.SOURCES[key].label + '…'; ckPaint(ck);
     try {
       var url = TL.sourceUrl(key, tmp), text = await browserRead(url, { wait: 1200 });
-      ck.status = 'Claude is reading ' + TL.SOURCES[key].label + '…'; redraw();
+      if (!live()) return;
+      ck.status = 'Claude is reading ' + TL.SOURCES[key].label + '…'; ckPaint(ck);
       var r = await readWithClaude(key, tmp, text, url, null, null);
+      if (!live()) return;
       var pr = r && r.prices || {}, label = TL.SOURCES[key].label;
       if (r && r.found) {
         if (ck.graded) { var gk = String(ck.grade || '').replace(/[^\d.]/g, ''); ckSetPrice('slab', ckNum(gk === '10' ? pr.psa10 : pr['grade' + gk.replace('.', '_')]), label); }
@@ -6280,79 +7275,162 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
         }
         ck.status = label + (r.product ? ': ' + r.product : '') + '. Check these match the card before you rely on them.';
       } else ck.status = label + ' did not list this card' + (r && r.candidates && r.candidates.length ? ' clearly (several close matches)' : '') + '. Type the prices in instead.';
-    } catch (e) { ck.status = 'Could not look up prices: ' + (e && e.message ? e.message : 'try again') + '.'; }
-    ck.busy = false; redraw();
+    } catch (e) { ck.status = 'Could not look up prices: ' + (pullFail(e) || 'try again').replace(/\.$/, '') + '.'; }
   }
-  function ckScan(redraw) {
-    var ck = S.check, f = ck.photos.filter(function (p) { return p.role === 'front'; })[0], b = ck.photos.filter(function (p) { return p.role === 'back'; })[0];
+  function ckScan(ck) {
+    var f = ck.photos.filter(function (p) { return p.role === 'front'; })[0], b = ck.photos.filter(function (p) { return p.role === 'back'; })[0];
     if (!f) { toast('Pick which photo is the front first.'); return; }
-    // where the card has been sets the scanner's starting point: a listing marked played, or an old card, starts lower
-    var cond = String(ck.listing.condition || '').toLowerCase(), yr = ckNum(ck.card.year);
-    var hist = /played|\blp\b|\bmp\b|\bhp\b|damaged|poor|crease/.test(cond) ? 'handled' : yr && yr < 2008 ? 'vintage' : 'sleeved';
+    if (ck.stopScan) { ck.stopScan(); ck.q.grade = ck.scan ? 'done' : ''; ckPaint(ck); }
     openPregrade({ id: 'check' }, null, {
-      title: ckTitle(), files: { front: f.file, back: b ? b.file : null }, saveLabel: 'Use this scan', history: hist,
+      title: ckTitle(), files: { front: f.file, back: b ? b.file : null }, saveLabel: 'Use this scan', history: ckHistory(ck),
       onResult: function (r) {
-        var pg = cleanPregrade(Object.assign({}, r, { at: TL.today() }));
-        if (!pg) throw new Error('The scan result could not be read.');
-        ck.scan = pg;
-        var tot = CK_G.reduce(function (a, g) { return a + (pg.odds[g] || 0); }, 0) || 1;
-        ck.odds = {}; CK_G.forEach(function (g) { ck.odds[g] = Math.round((pg.odds[g] || 0) / tot * 100); });
-        redraw();
+        if (!ckTakeScan(ck, r, true)) throw new Error('The scan result could not be read.');
+        ck.q.grade = 'done'; ckPaint(ck); ckLog(ck);
       },
     });
   }
   function ckReset() {
+    if (S.check.stopScan) S.check.stopScan();
     S.check.photos.forEach(function (p) { if (p.url) URL.revokeObjectURL(p.url); });
-    S.check = { photos: [], card: {}, graded: false, listing: {}, prices: {}, priceSrc: {}, odds: null, scan: null, flags: [], status: '', busy: false, dealId: null };
+    S.check = ckNew();
   }
-  async function ckAddFiles(files, redraw) {
-    var ck = S.check, list = Array.prototype.filter.call(files || [], function (f) { return f && /^image\//.test(f.type || 'image/'); });
+  // role 'back': the back of the card already on screen, so only the grade is worked out again.
+  async function ckAddFiles(files, role) {
+    var ck = S.check, had = ck.photos.length, list = Array.prototype.filter.call(files || [], function (f) { return f && /^image\//.test(f.type || 'image/'); });
     if (!list.length) return;
     for (var i = 0; i < list.length && ck.photos.length < 16; i++) {
-      var f = list[i], t = await ckTrim(f);
+      var f = list[i];
+      try { var bm = await loadBitmap(f); if (bm.close) bm.close(); } catch (e) { toast('That photo could not be opened. Try a JPEG or PNG.'); continue; }
+      var t = await ckTrim(f);
+      if (S.check !== ck) return;
       ck.photos.push({ file: f, thumb: t, url: URL.createObjectURL(t), role: '' });
+    }
+    if (ck.photos.length === had) return;
+    if (role === 'back') {
+      ck.photos.forEach(function (p, n) { if (p.role === 'back') p.role = ''; if (n === had) p.role = 'back'; });
+      ckGrade(ck); return;
     }
     if (!ck.photos.some(function (p) { return p.role === 'front'; })) ck.photos[0].role = 'front';
     if (!ck.photos.some(function (p) { return p.role === 'back'; }) && ck.photos.length > 1) {
       var nb = ck.photos.filter(function (p) { return p.role !== 'front'; })[0]; if (nb) nb.role = 'back';
     }
-    redraw();
-    if (S.ai && S.aiImages) ckRead(redraw);
+    ckStart(ck);
   }
-  function ckDealFrom(m) {
-    var ck = S.check;
+  // The card as the owner typed it: prices for the card it replaces are dropped, theirs and their screenshots' stay.
+  function ckRename(ck, text) {
+    var o = TL.parseQuick(text, Object.assign({}, S.pokeCtx || {}, ck.card.category ? { category: ck.card.category } : {}));
+    if (!o.name) { toast('Type the player or card name.'); return; }
+    ck.card = ckCardFrom(Object.assign(ck.card.category ? { category: ck.card.category } : {}, o));
+    var was = ck.graded;
+    ck.graded = !!(o.grader && o.grade); ck.grader = ck.graded ? o.grader : ''; ck.grade = ck.graded ? o.grade : ''; if (!ck.graded) ck.cert = '';
+    ck.typed = true; ck.isCard = true; ck.idSure = 'high'; ck.idNote = ''; ck.fix = false; ck.est = {}; ck.status = '';
+    ckDropPrices(ck); ck.guideUrl = '';
+    if (was !== ck.graded || !ck.scan && ck.q.grade !== 'busy') ckGrade(ck);
+    ckPrice(ck);
+  }
+  function ckDealFrom(ck, m) {
     return {
       card: ck.card, graded: ck.graded, grader: ck.grader || '', grade: ck.grade || '', cert: ck.cert || '',
       listing: ck.listing, prices: ck.prices, priceSrc: ck.priceSrc, odds: ck.odds, scan: ck.scan, flags: ck.flags,
+      priceAt: ck.priceAt, est: ck.est, estAt: ck.estAt || '', guideUrl: ck.guideUrl || '',
+      answer: { conf: ck.estConf, sides: ck.sides, looked: ck.looked, many: ck.many, idSure: ck.idSure, idNote: ck.idNote },
       tax: ckTax(), maxGrade: m && m.max != null ? Math.round(m.max) : null, even: m && m.even != null ? Math.round(m.even) : null,
       maxRaw: m && m.hold != null ? Math.round(m.hold) : null, flip: m && m.flip != null ? Math.round(m.flip) : null,
     };
   }
+  // Stores each photo once, however many times its check is saved, and returns the fields for the front and the back.
+  async function ckPhotoFields(ck) {
+    var out = {}, sides = [['front', 'photo', 'thumb'], ['back', 'photoBack', 'thumbBack']];
+    for (var i = 0; i < sides.length; i++) {
+      var p = ck.photos.filter(function (x) { return x.role === sides[i][0]; })[0];
+      if (!p) continue;
+      if (!p.kept && !p.saved) {
+        p.kept = storePhoto(p.thumb || p.file, false).then(function (f) { return { id: f.photo || '', thumb: f.thumb || '' }; });
+        p.kept.catch(function () {});
+      }
+      var k;
+      try { k = await p.kept; } catch (e) { p.kept = null; throw e; }
+      if (k && k.id) { out[sides[i][1]] = k.id; out[sides[i][2]] = null; }
+      else if (k && k.thumb) { out[sides[i][2]] = k.thumb; out[sides[i][1]] = null; }
+    }
+    return out;
+  }
   async function ckSaveDeal(m) {
     var ck = S.check, prev = ck.dealId ? S.deals.filter(function (d) { return d.id === ck.dealId; })[0] : null;
-    var deal = Object.assign({}, prev || {}, ckDealFrom(m), { id: ck.dealId || TL.makeId('d'), at: prev ? prev.at : nowIso(), upd: nowIso() });
-    var f = ck.photos.filter(function (p) { return p.role === 'front'; })[0], b = ck.photos.filter(function (p) { return p.role === 'back'; })[0];
-    if (f && f.thumb instanceof Blob) Object.assign(deal, await storePhoto(f.thumb, false));
-    if (b && b.thumb instanceof Blob) Object.assign(deal, await storePhoto(b.thumb, true));
+    var deal = Object.assign({}, prev || {}, ckDealFrom(ck, m), { id: ck.dealId || TL.makeId('d'), at: prev ? prev.at : nowIso(), upd: nowIso() });
+    if (ck.checkId) deal.checkId = ck.checkId;
+    Object.assign(deal, await ckPhotoFields(ck));
     await queue(function () { return S.store.put('deals', deal); });
     ck.dealId = deal.id;
-    ck.photos.forEach(function (p) { if (p.role === 'front' || p.role === 'back') p.thumb = null; });
     toast('Saved to Watching.');
   }
-  function ckLoadDeal(d) {
+  // ---------- history of checks ----------
+  // A finished check is kept by itself. Changes on the same day update its entry; a past check valued again on a later
+  // day becomes a new entry, so the older estimate stays. Only looking at one writes nothing.
+  function ckSig(ck) { return JSON.stringify([ck.card, !!ck.graded, ck.grader || '', ck.grade || '', ck.cert || '', ck.prices, ck.est, ck.scan, ck.photos.map(function (p) { return p.role; })]); }
+  function ckLog(ck) {
+    if (ck.isCard === false || !(ck.card.name || ck.scan) || ckSig(ck) === ck.logSig) return ck.logP;
+    ck.logP = (ck.logP || Promise.resolve()).then(async function () {
+      if (ckSig(ck) === ck.logSig) return;
+      var pics = await ckPhotoFields(ck), sig = ckSig(ck), today = TL.today();
+      if (!ck.checkId || ck.checkDay !== today) { ck.checkId = TL.makeId('k'); ck.checkDay = today; ck.checkAt = nowIso(); }
+      var doc = Object.assign(plain(ckDealFrom(ck)), { id: ck.checkId, at: ck.checkAt, upd: nowIso(), day: today });
+      Object.keys(pics).forEach(function (k) { if (pics[k]) doc[k] = pics[k]; });
+      await queue(function () { return S.store.put('checks', doc); });
+      ck.logSig = sig;
+      if (ck.past) ckPaint(ck);
+    }).catch(function (e) { console.error('save check', e); if (!ck.logErr) { ck.logErr = true; toast('This check could not be saved to your history.'); } });
+    return ck.logP;
+  }
+  var ckLogT = null;
+  function ckLogSoon(ck) { clearTimeout(ckLogT); ckLogT = setTimeout(function () { if (!ckBusy(ck)) ckLog(ck); }, 900); }
+  // Where to see prices for a check: eBay's sold listings raw and in its grade, then the price sites for that kind of card.
+  function ckLinks(d) {
+    var c = Object.assign({}, d.card, d.guideUrl ? { guideUrl: d.guideUrl } : {}), out = { more: [] };
+    if (!c.name) return out;
+    if (d.graded) out.slab = { site: 'eBay sold, ' + [d.grader, d.grade].filter(Boolean).join(' '), url: TL.sourceUrl('ebay', Object.assign({}, c, { grader: d.grader, grade: d.grade })) };
+    else {
+      // leave slabs out of the raw search
+      out.raw = { site: 'eBay sold, raw', url: TL.sourceUrl('ebay', c).replace(/(_nkw=[^&]*)/, '$1' + encodeURIComponent(' -PSA -BGS -SGC -CGC')) };
+      if (d.scan) { var g = String(Math.floor(d.scan.mid)); out.graded = { site: 'eBay sold, PSA ' + g, url: TL.sourceUrl('ebay', Object.assign({}, c, { grader: 'PSA', grade: g })) }; }
+    }
+    var by = {}; TL.compsLinks(c).forEach(function (l) { by[l.site] = l; });
+    out.more = ['PriceCharting', 'SportsCardsPro', 'TCGplayer', 'PSA', '130point'].map(function (k) { return by[k]; }).filter(Boolean);
+    out.guide = out.more.filter(function (l) { return l.site === 'PriceCharting' || l.site === 'SportsCardsPro'; })[0];
+    return out;
+  }
+  function ckLinkEl(l, cls) { return l && h('a', { class: cls || null, href: l.url, target: '_blank', rel: 'noopener', text: l.site }); }
+  function ckLoad(d) {
     ckReset();
     var ck = S.check;
-    ['card', 'graded', 'grader', 'grade', 'cert', 'listing', 'prices', 'priceSrc', 'odds', 'scan', 'flags'].forEach(function (k) { if (d[k] != null) ck[k] = JSON.parse(JSON.stringify(d[k])); });
+    ['card', 'graded', 'grader', 'grade', 'cert', 'listing', 'prices', 'priceSrc', 'odds', 'scan', 'flags', 'priceAt', 'est', 'estAt', 'guideUrl'].forEach(function (k) { if (d[k] != null) ck[k] = JSON.parse(JSON.stringify(d[k])); });
     ck.prices = ck.prices || {}; ck.priceSrc = ck.priceSrc || {}; ck.listing = ck.listing || {}; ck.card = ck.card || {}; ck.flags = ck.flags || [];
-    ck.dealId = d.id;
+    // a listing saved before the quick estimate has no "answer": it shows its scan and prices, dated by when it was saved
+    var an = d.answer || {};
+    ck.estConf = ckNum(an.conf); ck.sides = ckSides(an.sides); ck.looked = !!an.looked; ck.many = !!an.many; ck.idSure = TL.str(an.idSure); ck.idNote = TL.str(an.idNote);
+    ck.savedAt = d.upd || d.at || ''; ck.typed = true;
     [[false, 'front'], [true, 'back']].forEach(function (s) {
       var src = photoSrc(d, s[0]);
-      if (src) ck.photos.push({ file: null, src: src, url: src, role: s[1], saved: true });
+      if (src) ck.photos.push({ file: null, src: src, url: src, role: s[1], saved: true, kept: Promise.resolve({ id: d[s[0] ? 'photoBack' : 'photo'] || '', thumb: d[s[0] ? 'thumbBack' : 'thumb'] || '' }) });
     });
+    ck.logSig = ckSig(ck);
+    return ck;
+  }
+  function ckLoadDeal(d) { var ck = ckLoad(d); ck.open = true; ck.dealId = d.id; }
+  function ckLoadCheck(d) {
+    var ck = ckLoad(d), deal = ckDeals().filter(function (x) { return x.checkId === d.id; })[0];
+    ck.checkId = d.id; ck.checkDay = d.day || ''; ck.checkAt = d.at; ck.past = true;
+    if (deal) ck.dealId = deal.id;
+  }
+  function ckForget(d) {
+    if (S.check.checkId === d.id) S.check.checkId = null;
+    return queue(function () { return S.store.remove('checks', d.id); }).then(function () {
+      toast('Removed from History.', { label: 'Undo', run: function () { queue(function () { return S.store.put('checks', d); }).catch(storeFail); } });
+    }, storeFail);
   }
   // A saved photo comes back as a File so the scanner can use it again.
   async function ckPhotoFile(p) {
-    if (p.file) return p.thumb || p.file;
+    if (p.file) return p.file;
     try { var b = await (await fetch(p.src)).blob(); return new File([b], p.role + '.jpg', { type: b.type || 'image/jpeg' }); } catch (e) { return null; }
   }
   function ckWon(d) {
@@ -6384,14 +7462,14 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
           if (d.graded) { c.grader = d.grader || 'PSA'; c.grade = d.grade || ''; if (d.cert) c.cert = d.cert; }
           c = TL.cleanCard(c);
           var today = TL.today(), pr = d.prices || {}, grades = {};
-          CK_G.forEach(function (g) { if (!d.graded && pr[g] > 0 && g !== '7') grades[g] = { v: pr[g], src: (d.priceSrc && d.priceSrc[g]) || 'Listing check', at: today }; });
+          CK_G.forEach(function (g) { if (!d.graded && pr[g] > 0 && g !== '7' && !/claude/i.test(d.priceSrc && d.priceSrc[g] || '')) grades[g] = { v: pr[g], src: (d.priceSrc && d.priceSrc[g]) || 'Listing check', at: today }; });
           var value = d.graded ? pr.slab : pr.raw;
           Object.assign(c, {
             id: TL.makeId('c'), at: nowIso(), upd: nowIso(), paid: Math.round((p * (1 + t) + s) * 100) / 100, paidAt: today,
             location: vault.checked ? 'PSA Vault (on its way)' : 'Shipping to you',
             notes: 'Won on ' + fmtDate(today) + ' for ' + money(p) + (s ? ' plus ' + money(s) + ' shipping' : '') + (t ? ' and ' + (t * 100).toFixed(1) + '% tax' : '') + '.' + (d.listing && d.listing.title ? ' Listing: ' + d.listing.title + '.' : ''),
           });
-          if (value > 0) { c.value = value; c.valueAt = today; c.valueSrc = 'Other'; c.valueNote = 'From your listing check (' + ((d.priceSrc && d.priceSrc[d.graded ? 'slab' : 'raw']) || 'typed in') + ')'; }
+          if (value > 0) { c.value = value; c.valueAt = today; c.valueSrc = /claude/i.test(d.priceSrc && d.priceSrc[d.graded ? 'slab' : 'raw'] || '') ? 'Claude estimate' : 'Other'; c.valueNote = 'From your listing check (' + ((d.priceSrc && d.priceSrc[d.graded ? 'slab' : 'raw']) || 'typed in') + ')'; }
           if (Object.keys(grades).length) c.grades = grades;
           if (d.scan && !d.graded) c.pregrade = d.scan;
           if (!d.graded && stack.checked) c.grading = { stage: 'stack', at: today };
@@ -6405,6 +7483,8 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
         h('button', { type: 'button', class: 'btn', text: 'Cancel', onclick: closeSheet })));
     openSheet('I won it', body);
   }
+  // Watched listings only: records left by the removed Deal Finder share this collection and have no card.
+  function ckDeals() { return S.deals.filter(function (d) { return d && d.card && d.listing; }); }
   function ckEnds(d) {
     var e = d.listing && d.listing.endsAt ? Date.parse(d.listing.endsAt) : NaN;
     if (isNaN(e)) return '';
@@ -6413,20 +7493,140 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     var hrs = Math.floor(ms / 36e5), mins = Math.floor(ms % 36e5 / 6e4);
     return 'Ends in ' + (hrs >= 48 ? Math.round(hrs / 24) + ' days' : hrs ? hrs + 'h ' + mins + 'm' : mins + 'm');
   }
+  // The page: the answer on top, every detail behind one tap under it, and the listings being watched last.
   function viewCheck(main) {
-    var root = h('div', { class: 'ck' });
-    add(main, root);
+    var root = h('div', { class: 'ck' }), headBox = h('div'), ansBox = h('div', { 'aria-live': 'polite' }), moreBox = h('div'), watchBox = h('div'), histBox = h('div');
+    add(main, root); add(root, headBox, ansBox, moreBox, watchBox, histBox);
     var resultBox = h('div', { class: 'ck-result' });
-    function redraw() { if (mounted === 'check') draw(); }
-    function draw() {
-      clear(root);
+    // Steps finish while someone may be typing: a part with the cursor in one of its boxes waits until they leave it.
+    var held = [];
+    function typing(box) { var a = document.activeElement; return !!a && box.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|file)$/.test(a.type); }
+    function paintBox(box, fn) { if (typing(box)) { if (held.indexOf(fn) < 0) held.push(fn); } else fn(); }
+    function paint() { paintBox(headBox, drawHead); paintBox(ansBox, drawAnswer); paintBox(moreBox, drawMore); paintBox(watchBox, drawWatch); paintBox(histBox, drawHist); }
+    root.addEventListener('focusout', function () { setTimeout(function () { if (mounted !== 'check' || ckView !== paint || !held.length) return; held = []; paint(); }, 350); });
+    function draw() { held = []; drawHead(); drawAnswer(); drawMore(); drawWatch(); drawHist(); }
+    function picker(label, ic, cls, multiple, fn) {
+      var inp = h('input', { type: 'file', accept: 'image/*', multiple: multiple, class: 'ck-file' });
+      inp.addEventListener('change', function () { var fs = Array.prototype.slice.call(inp.files || []); inp.value = ''; if (fs.length) fn(fs); });
+      return h('label', { class: cls }, inp, icon(ic), label);
+    }
+    function dropInto(el, fn) {
+      el.addEventListener('dragover', function (e) { e.preventDefault(); el.classList.add('over'); });
+      el.addEventListener('dragleave', function () { el.classList.remove('over'); });
+      el.addEventListener('drop', function (e) { e.preventDefault(); el.classList.remove('over'); fn(e.dataTransfer && e.dataTransfer.files); });
+      return el;
+    }
+    function another(fs) { ckReset(); draw(); window.scrollTo(0, 0); ckAddFiles(fs); }
+    async function openScan() {
       var ck = S.check;
-      add(root, h('div', { class: 'page-head' },
-        h('div', null, h('div', { class: 'eyebrow', text: 'Before you bid' }), h('h1', { text: 'Check a listing' }),
-          h('p', { text: 'Add the listing\'s photos or screenshots. Toploader trims the phone screen, reads the card and price, pre-grades it, and tells you the most to bid to grade it or to keep it raw.' })),
-        ck.photos.length ? h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn', onclick: function () { ckReset(); draw(); } }, icon('x'), 'Start over')) : null));
+      for (var i = 0; i < ck.photos.length; i++) if (!ck.photos[i].file && ck.photos[i].saved) { var f = await ckPhotoFile(ck.photos[i]); if (f) { ck.photos[i].file = f; ck.photos[i].thumb = null; } }
+      ckScan(ck);
+    }
+    function has(ck) { return ck.photos.length > 0 || !!ck.dealId || !!ck.past; }
+    function drawHead() {
+      clear(headBox);
+      var ck = S.check;
+      if (has(ck)) { add(headBox, h('h1', { class: 'ck-h1', text: 'Check a card' })); return; }
+      add(headBox, h('div', { class: 'page-head' },
+        h('div', null, h('h1', { text: 'Check a card' }),
+          h('p', { text: 'Add a photo to see its likely grade and what it\'s worth.' }))));
+      var drop = picker(h('span', { class: 'ck-drop-t' }, h('b', { text: 'Add a card photo' }), h('span', { class: 'note', text: 'One photo of the front is enough. Listing screenshots work too.' })), 'camera', 'ck-drop main', true, function (fs) { ckAddFiles(fs); });
+      add(headBox, dropInto(drop, function (fs) { ckAddFiles(fs); }));
+      if (S.ready && S.ai === null) add(headBox, h('p', { class: 'note', style: 'margin:10px 0 0', text: 'Claude isn\'t available here, so you\'ll type the card\'s name after the photo.' }));
+    }
+    function amount(x) { return (x.guess ? '~' : '') + money(x.v, { whole: x.v >= 20 }); }
+    function busyBar(t) { return h('div', { class: 'ck-wait' }, h('small', { text: t }), h('div', { class: 'thinking plain', 'aria-hidden': 'true' }, h('div', { class: 'bar-anim' }))); }
+    function valueTile(label, x, busy, link) {
+      return h('div', { class: 'ck-tile' + (x && x.guess ? ' guess' : '') }, h('span', { text: label }),
+        x ? h('b', { class: 'num', text: amount(x) }) : busy ? busyBar('Finding prices…') : h('b', { class: 'none', text: 'No price' }),
+        x && x.lo != null && x.hi != null && x.hi > x.lo ? h('small', { text: money(x.lo, { whole: x.hi >= 20 }) + ' to ' + money(x.hi, { whole: x.hi >= 20 }) }) : null,
+        x ? h('small', { class: x.guess ? 'warn-text' : null, text: x.from }) : null,
+        link ? h('a', { class: 'ck-out', href: link.url, target: '_blank', rel: 'noopener', 'aria-label': link.site }, 'eBay sold', icon('out')) : null);
+    }
+    function fixForm(ck, label) {
+      var v = ck.fixText != null ? ck.fixText : ck.card.name ? [TL.cardTitle(ck.card), ck.card.variant, ck.graded ? ck.grader + ' ' + ck.grade : ''].filter(Boolean).join(' ') : '';
+      var inp = h('input', { class: 'input', id: 'ck-fix', type: 'text', autocomplete: 'off', enterkeyhint: 'go', value: v, placeholder: '2000 Charizard Base Set 2 #4/130' });
+      inp.addEventListener('input', function () { ck.fixText = inp.value; });
+      return h('form', { class: 'ck-fix', onsubmit: function (e) { e.preventDefault(); inp.blur(); var t = inp.value.trim(); if (!t) { toast('Type the player or card name.'); return; } ck.fixText = null; ckRename(ck, t); } },
+        h('label', { class: 'field' }, h('span', { text: label }), inp), h('button', { type: 'submit', class: 'btn primary', text: 'Get the value' }));
+    }
+    function drawAnswer() {
+      clear(ansBox);
+      var ck = S.check, front = ck.photos.filter(function (p) { return p.role === 'front'; })[0] || ck.photos[0];
+      if (!has(ck)) return;
+      var box = h('section', { class: 'ck-ans', 'aria-label': 'Estimate' }), q = ck.q;
+      add(ansBox, box);
+      var pic = front && front.url ? h('img', { src: front.url, alt: 'Your photo' }) : h('span', { class: 'ck-ph' });
+      var again = picker('Another card', 'camera', 'btn', true, another);
+      if (q.read === 'busy') { add(box, h('div', { class: 'ck-who' }, pic, busyBar('Reading the card…'))); return; }
+      if (ck.isCard === false) {
+        add(box, h('div', { class: 'ck-who' }, pic, h('div', null, h('h2', { text: 'No card found' }), h('p', { class: 'note', text: 'This photo doesn\'t seem to show a trading card. If it does, type the card below.' }))),
+          fixForm(ck, 'Card'), h('div', { class: 'btn-row' }, again));
+        return;
+      }
+      var named = !!ck.card.name, bits = [ck.card.variant, ck.card.serial].filter(Boolean).join(' · ');
+      add(box, h('div', { class: 'ck-who' }, pic, h('div', null,
+        h('h2', { text: named ? TL.cardTitle(ck.card) : 'Which card is this?' }),
+        named && bits ? h('p', { class: 'note', text: bits }) : null,
+        ck.past && ck.checkDay && ck.checkDay !== TL.today() ? h('p', { class: 'note', text: 'Checked ' + fmtDate(ck.checkDay) }) : null,
+        named && ck.idSure && ck.idSure !== 'high' ? h('p', { class: 'warn-text', text: 'Not certain of the card' + (ck.idNote ? ': ' + ck.idNote.replace(/\.$/, '') : '') + '.' }) : null,
+        !named ? h('p', { class: 'note', text: ck.err.read || (q.read === 'off' ? 'Claude isn\'t available here to read the photo.' : 'The name couldn\'t be read from the photo.') }) : null,
+        named && !ck.fix ? h('button', { type: 'button', class: 'ck-link', text: 'Wrong card?', onclick: function () { ck.fix = true; drawAnswer(); var f = $('#ck-fix', ansBox); if (f) { f.focus(); f.select(); } } }) : null)));
+      if (!named || ck.fix) add(box, fixForm(ck, named ? 'Type the right card' : 'Card'));
+
+      var tiles = h('div', { class: 'ck-tiles' + (ck.graded ? ' slab' : '') }), pBusy = q.price === 'busy', shown = [], links = ckLinks(ck);
+      if (ck.graded) {
+        var sv = ckValue(ck, 'slab'); shown.push(sv);
+        add(tiles, h('div', { class: 'ck-tile grade' }, h('span', { text: 'Grade on the label' }), h('b', { text: [ck.grader, ck.grade].filter(Boolean).join(' ') || 'Unreadable' })));
+        if (named) add(tiles, valueTile('Worth', sv, pBusy, links.slab));
+      } else {
+        var sc = ck.scan, tr = ckTrust(ck);
+        add(tiles, h('div', { class: 'ck-tile grade' }, h('span', { text: 'Likely grade' }),
+          sc ? h('b', { text: 'PSA ' + sc.mid }) : q.grade === 'busy' ? busyBar('Measuring the card…') : h('b', { class: 'none', text: 'No grade' }),
+          sc ? h('small', { text: sc.lo === sc.hi ? 'Low and high agree' : 'Range: ' + sc.lo + ' to ' + sc.hi }) : null,
+          sc && q.grade === 'busy' ? h('small', { text: 'Claude is checking the wear…' }) : null,
+          sc && tr && q.grade !== 'busy' ? h('small', { class: tr.level === 'Low' ? 'warn-text' : null, text: tr.level + ' confidence' + (tr.why.length ? ': ' + tr.why.join(', ') : '') + '.' }) : null,
+          !sc && q.grade === 'fail' ? h('small', { class: 'warn-text', text: ck.err.grade }) : null));
+        if (named) {
+          var rv = ckValue(ck, 'raw'); shown.push(rv);
+          add(tiles, valueTile('Worth raw', rv, pBusy, links.raw));
+          if (sc) { var gv = ckValue(ck, String(Math.floor(sc.mid))); shown.push(gv); add(tiles, valueTile('As a PSA ' + Math.floor(sc.mid), gv, pBusy, links.graded)); }
+        }
+      }
+      add(box, tiles);
+
+      var notes = [], miss = shown.some(function (x) { return !x; });
+      if (!pBusy && named) {
+        if (shown.some(function (x) { return x && x.guess; })) notes.push('Claude\'s guess comes from older sales it knows of, not today\'s.' + (ck.estConf != null && ck.estConf < 0.4 ? ' It isn\'t sure of this one.' : ''));
+        if (ck.err.price) notes.push(ck.err.price);
+        else if (miss && !S.ai) notes.push('Prices need Claude, which isn\'t available here. Look at eBay\'s sold prices, or type one in under All the details.');
+        else if (miss && q.price === 'done') notes.push('Claude knew no sales to go on, so a price is left blank.');
+        if (!ck.graded && ck.scan && ck.scan.mid < 7 && shown[0]) notes.push('The raw price is for a near mint copy, so a worn one sells for less.');
+      }
+      (ck.flags || []).slice(0, 2).forEach(function (f) { add(box, h('p', { class: 'ck-flag', text: f })); });
+      var m = ckMathNow(), now = ckNum(ck.listing.price);
+      if (now != null && !pBusy) {
+        var cap = ck.graded ? m.flip : m.max, keep = m.hold;
+        var to = [cap >= 1 ? money(Math.floor(cap), { whole: true }) + (ck.graded ? ' to resell it' : ' to grade it') : '', keep >= 1 ? money(Math.floor(keep), { whole: true }) + (ck.graded ? ' to keep it' : ' to keep it raw') : ''].filter(Boolean);
+        if (to.length || cap != null) notes.unshift('Listed at ' + money(now) + '.' + (to.length ? ' Bid up to ' + to.join(', or ') + '.' : '') + (cap != null && cap < 1 && !ck.graded ? ' Grading it doesn\'t pay at these prices.' : ''));
+      }
+      if (notes.length) add(box, h('p', { class: 'note', style: 'margin:0', text: notes.join(' ') }));
+      var tr2 = !ck.graded && q.grade !== 'busy' ? ckTrust(ck) : null;
+      if (named && links.more.length) add(box, h('p', { class: 'ck-links' }, h('span', { class: 'note', text: 'Prices on' }), links.more.map(function (l) { return ckLinkEl(l); })));
+      var canPrice = named && !pBusy && S.ai && miss && q.price !== 'done';
+      add(box, h('div', { class: 'btn-row ck-acts' },
+        q.read === 'fail' && S.ai ? h('button', { type: 'button', class: 'btn primary', text: 'Read it again', onclick: function () { ckStart(ck); } }) : null,
+        canPrice ? h('button', { type: 'button', class: 'btn primary', text: ck.err.price ? 'Try prices again' : 'Get prices', onclick: function () { ckPrice(ck); } }) : null,
+        !ck.graded && !ck.dealId && ck.photos.length && !(ck.photos[0].saved && /^data:/.test(ck.photos[0].src)) && !ck.photos.some(function (p) { return p.role === 'back'; }) ? picker('Add the back', 'flip', 'btn', false, function (fs) { ckAddFiles(fs, 'back'); }) : null,
+        tr2 && tr2.edges ? h('button', { type: 'button', class: 'btn', onclick: openScan }, icon('sliders'), 'Set the edges') : null,
+        ck.past && named && !pBusy && S.ai && !canPrice ? h('button', { type: 'button', class: 'btn', text: 'Value it again', onclick: function () { ckReprice(ck); } }) : null,
+        again));
+    }
+    function drawWatch() {
+      clear(watchBox);
+      var ck = S.check, root = watchBox;
       // watching
-      var deals = S.deals.slice().sort(function (a, b) { return String(a.listing && a.listing.endsAt || 'z').localeCompare(String(b.listing && b.listing.endsAt || 'z')); });
+      var deals = ckDeals().sort(function (a, b) { return String(a.listing && a.listing.endsAt || 'z').localeCompare(String(b.listing && b.listing.endsAt || 'z')); });
       if (deals.length) {
         add(root, h('section', { class: 'section ck-watch' }, h('div', { class: 'section-head' }, h('h3', { text: 'Watching' }), h('span', { class: 'note', text: deals.length + (deals.length === 1 ? ' listing' : ' listings') })),
           h('ul', { class: 'ck-deals' }, deals.map(function (d) {
@@ -6444,45 +7644,105 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
                 } }, icon('trash'))));
           }))));
       }
+    }
+    // Every past check, newest first: tap one to open it, or go straight to its prices.
+    function drawHist() {
+      clear(histBox);
+      var all = S.checks.filter(function (d) { return d && d.id && (d.card && d.card.name || d.scan); }).sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
+      if (!all.length) {
+        if (!has(S.check)) add(histBox, h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h3', { text: 'History' })), h('p', { class: 'note', style: 'margin:0', text: 'Cards you check are kept here, with their estimate and links to prices.' })));
+        return;
+      }
+      var st = S.ckHist, list = h('ul', { class: 'ck-deals' }), foot = h('div', { class: 'btn-row', style: 'margin-top:12px' }), find = null;
+      if (all.length > 8) {
+        find = h('input', { class: 'input', type: 'search', id: 'ck-hist-q', placeholder: 'Find a card', 'aria-label': 'Find a past check', autocomplete: 'off', value: st.q, style: 'margin-bottom:10px' });
+        find.addEventListener('input', function () { st.q = find.value; st.n = 8; rows(); });
+      } else st.q = '';
+      add(histBox, h('section', { class: 'section ck-hist' }, h('div', { class: 'section-head' }, h('h3', { text: 'History' }), h('span', { class: 'note', text: all.length + (all.length === 1 ? ' check' : ' checks') })), find, list, foot));
+      function rows() {
+        clear(list); clear(foot);
+        var words = TL.norm(st.q).split(' ').filter(Boolean);
+        var hit = all.filter(function (d) { var t = TL.norm([TL.cardTitle(d.card || {}), (d.card || {}).variant, d.grader, d.grade].join(' ')); return words.every(function (w) { return t.indexOf(w) >= 0; }); });
+        hit.slice(0, st.n).forEach(function (d) { add(list, row(d)); });
+        if (!hit.length) add(list, h('li', { class: 'note', text: 'No past check matches that.' }));
+        if (hit.length > st.n) add(foot, h('button', { type: 'button', class: 'btn', text: 'Show more', onclick: function () { st.n += 20; rows(); } }));
+        add(foot, h('button', { type: 'button', class: 'btn ghost', text: 'Clear history', onclick: function () { clearAll(all); } }));
+      }
+      rows();
+    }
+    function row(d) {
+      var o = Object.assign({}, d, { prices: d.prices || {}, priceSrc: d.priceSrc || {}, priceAt: d.priceAt || {}, savedAt: d.upd || d.at }), src = photoSrc(d, false), name = TL.cardTitle(d.card || {}) || 'Unnamed card', l = ckLinks(o);
+      var val = function (k, label) { var x = ckValue(o, k); return x ? label + amount(x) : ''; }, g = d.scan ? Math.floor(d.scan.mid) : null;
+      var grade = d.graded ? [d.grader, d.grade].filter(Boolean).join(' ') + ' slab' : d.scan ? 'Likely PSA ' + d.scan.mid + (d.scan.lo !== d.scan.hi ? ' (' + d.scan.lo + ' to ' + d.scan.hi + ')' : '') : 'No grade';
+      var worth = (d.graded ? [val('slab', '')] : [val('raw', 'Raw '), g != null ? val(String(g), 'PSA ' + g + ' ') : '']).filter(Boolean).join(' · ') || 'No price';
+      return h('li', { class: 'ck-deal ck-past' + (S.check.checkId === d.id ? ' on' : '') },
+        h('button', { type: 'button', class: 'ck-open', 'aria-label': 'Open the check of ' + name, onclick: function () { ckLoadCheck(d); draw(); window.scrollTo(0, 0); } },
+          src ? h('img', { src: src, alt: '', loading: 'lazy' }) : h('span', { class: 'ck-ph' }),
+          h('span', { class: 'ck-deal-t' }, h('b', { text: name }), h('span', { class: 'num', text: worth }), h('span', { class: 'note', text: grade + ' · ' + (d.day === TL.today() ? 'Today' : fmtDate(d.day || d.at)) }))),
+        h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Remove ' + name + ' from History', title: 'Remove', onclick: function () { ckForget(d); } }, icon('x')),
+        l.raw || l.slab ? h('p', { class: 'ck-links' }, ckLinkEl(l.slab), ckLinkEl(l.raw), ckLinkEl(l.graded), ckLinkEl(l.guide)) : null);
+    }
+    function clearAll(all) {
+      openSheet('Clear history', h('div', null,
+        h('p', { style: 'margin:0 0 14px', text: 'This removes ' + (all.length === 1 ? 'your 1 past check' : 'all ' + all.length + ' past checks') + ' for good. Your collection and Watching stay as they are.' }),
+        h('div', { class: 'btn-row' },
+          h('button', { type: 'button', class: 'btn danger', text: 'Clear history', onclick: async function () {
+            closeSheet(); S.check.checkId = null; S.ckHist = { q: '', n: 8 };
+            try { for (var i = 0; i < all.length; i++) await queue((function (id) { return function () { return S.store.remove('checks', id); }; })(all[i].id)); toast('History cleared.'); } catch (e) { try { storeFail(e); } catch (x) { /* told */ } }
+          } }),
+          h('button', { type: 'button', class: 'btn', text: 'Keep it', onclick: closeSheet }))));
+    }
+    // Everything behind the answer: photos, card and listing, scan, prices and chances, costs and the maximum bid.
+    function drawMore() {
+      clear(moreBox);
+      var ck = S.check, busy = ckBusy(ck);
+      if (!has(ck) || ck.q.read === 'busy') return;
+      var root = h('div', { class: 'fold-body' });
+      var d = h('details', { class: 'fold ck-more' }, h('summary', null, h('h3', { text: 'All the details' }), h('span', { class: 'note', text: 'Listing, chances, costs, top bid' })), root);
+      d.open = !!ck.open;
+      d.addEventListener('toggle', function () { if (S.check === ck) ck.open = d.open; });
+      add(moreBox, d);
       // step 1: photos
       var inp = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true });
-      inp.addEventListener('change', function () { var fs = Array.prototype.slice.call(inp.files || []); inp.value = ''; ckAddFiles(fs, redraw); });
-      var drop = h('label', { class: 'ck-drop' }, inp, icon('image'), h('b', { text: ck.photos.length ? 'Add more photos' : 'Add the listing\'s photos or screenshots' }),
+      inp.addEventListener('change', function () { var fs = Array.prototype.slice.call(inp.files || []); inp.value = ''; ckAddFiles(fs); });
+      var drop = h('label', { class: 'ck-drop' }, inp, icon('image'), h('b', { text: 'Add more photos or screenshots' }),
         h('span', { class: 'note', text: 'Front, back and corner shots work best. You can also paste a screenshot.' }));
       drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
       drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
-      drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); ckAddFiles(e.dataTransfer && e.dataTransfer.files, redraw); });
+      drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('over'); ckAddFiles(e.dataTransfer && e.dataTransfer.files); });
       var thumbs = ck.photos.length ? h('ul', { class: 'ck-thumbs' }, ck.photos.map(function (p, i) {
         var sel = h('select', { class: 'input', 'aria-label': 'Photo ' + (i + 1) + ' is' },
           [['front', 'Front'], ['back', 'Back'], ['', 'Other']].map(function (o) { return h('option', { value: o[0], text: o[1], selected: p.role === o[0] }); }));
         sel.addEventListener('change', function () {
           var v = sel.value;
           if (v) ck.photos.forEach(function (q) { if (q !== p && q.role === v) q.role = ''; });
-          p.role = v; draw();
+          p.role = v; sel.blur();
+          if (!p.saved) ckGrade(ck);
+          ckPaint(ck);
         });
         return h('li', { class: p.role ? 'role-' + p.role : '' }, h('img', { src: p.url, alt: 'Photo ' + (i + 1) }), sel);
       })) : null;
       add(root, h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h3', { text: '1. Photos' })), drop, thumbs));
-      if (!ck.photos.length) { if (!deals.length) add(root, h('p', { class: 'note', style: 'margin-top:14px', text: 'Nothing on Watching yet. Listings you save here show what to bid and when they end.' })); return; }
-      if (ck.status) add(root, ck.busy ? h('div', { class: 'thinking', style: 'margin:16px 0' }, h('span', { text: ck.status }), h('div', { class: 'bar-anim' })) : h('p', { class: 'note ck-status', text: ck.status }));
+      if (ck.status) add(root, ck.q.price === 'busy' ? h('div', { class: 'thinking', style: 'margin:16px 0' }, h('span', { text: ck.status }), h('div', { class: 'bar-anim' })) : h('p', { class: 'note ck-status', text: ck.status }));
       // step 2: card and listing
       function txt(obj, k, label, o) {
         o = o || {};
         var el = h('input', { class: 'input', type: o.type || 'text', value: obj[k] != null ? String(obj[k]) : '', placeholder: o.ph || '', inputmode: o.type === 'number' ? 'decimal' : null, step: o.type === 'number' ? 'any' : null });
-        el.addEventListener('input', function () { obj[k] = o.type === 'number' ? ckNum(el.value) : el.value; if (o.onchange) o.onchange(); else calc(); });
+        el.addEventListener('input', function () { obj[k] = o.type === 'number' ? ckNum(el.value) : el.value; if (o.onchange) o.onchange(); else recalc(); });
         return h('label', { class: 'field' + (o.wide ? ' wide' : '') }, h('span', { text: label }), el);
       }
+      var typed = function () { ck.typed = true; ckLogSoon(ck); };
       var L = ck.listing;
-      var gradedBox = h('label', { class: 'ck-check' }, h('input', { type: 'checkbox', checked: !!ck.graded, onchange: function (e) { ck.graded = e.target.checked; if (ck.graded && !ck.grader) ck.grader = 'PSA'; draw(); } }), ' Already graded (in a slab)');
+      var gradedBox = h('label', { class: 'ck-check' }, h('input', { type: 'checkbox', checked: !!ck.graded, onchange: function (e) { ck.graded = e.target.checked; ck.typed = true; if (ck.graded && !ck.grader) ck.grader = 'PSA'; if (!ck.graded && !ck.scan) ckGrade(ck); ckLogSoon(ck); draw(); } }), ' Already graded (in a slab)');
       add(root, h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h3', { text: '2. Card and listing' }),
-        S.ai && S.aiImages && !ck.busy ? h('button', { type: 'button', class: 'btn sm', text: 'Read again', onclick: function () { ckRead(redraw); } }) : null),
+        S.ai && S.aiImages && !busy ? h('button', { type: 'button', class: 'btn sm', text: 'Read again', onclick: function () { ck.typed = false; ckStart(ck); } }) : null),
         h('div', { class: 'ck-grid' },
-          txt(ck.card, 'name', 'Card', { ph: 'Charizard', wide: true, onchange: function () {} }),
-          txt(ck.card, 'set', 'Set', { ph: 'Base Set 2', onchange: function () {} }),
-          txt(ck.card, 'number', 'Number', { ph: '4/130', onchange: function () {} }),
-          txt(ck.card, 'year', 'Year', { ph: '2000', onchange: function () {} }),
-          txt(ck.card, 'variant', 'Variant', { ph: 'Holo, Silver Prizm…', onchange: function () {} })),
-        h('div', { class: 'ck-row' }, gradedBox, ck.graded ? h('div', { class: 'ck-grid3' }, txt(ck, 'grader', 'Grader', { onchange: function () {} }), txt(ck, 'grade', 'Grade', { onchange: function () { calc(); } }), txt(ck, 'cert', 'Cert', { onchange: function () {} })) : null),
+          txt(ck.card, 'name', 'Card', { ph: 'Charizard', wide: true, onchange: typed }),
+          txt(ck.card, 'set', 'Set', { ph: 'Base Set 2', onchange: typed }),
+          txt(ck.card, 'number', 'Number', { ph: '4/130', onchange: typed }),
+          txt(ck.card, 'year', 'Year', { ph: '2000', onchange: typed }),
+          txt(ck.card, 'variant', 'Variant', { ph: 'Holo, Silver Prizm…', onchange: typed })),
+        h('div', { class: 'ck-row' }, gradedBox, ck.graded ? h('div', { class: 'ck-grid3' }, txt(ck, 'grader', 'Grader', { onchange: function () {} }), txt(ck, 'grade', 'Grade', { onchange: function () { ck.typed = true; recalc(); } }), txt(ck, 'cert', 'Cert', { onchange: function () {} })) : null),
         h('div', { class: 'ck-grid' },
           txt(L, 'price', L.type === 'auction' ? 'Current bid' : 'Price', { type: 'number' }),
           txt(L, 'shipping', 'Shipping', { type: 'number' }),
@@ -6493,56 +7753,58 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
       if (!ck.graded) {
         var sc = ck.scan;
         add(root, h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h3', { text: '3. Pre-grade' }),
-          h('button', { type: 'button', class: 'btn sm' + (sc ? '' : ' primary'), onclick: async function () {
-            for (var i = 0; i < ck.photos.length; i++) if (!ck.photos[i].file && ck.photos[i].saved) { var f = await ckPhotoFile(ck.photos[i]); if (f) { ck.photos[i].file = f; ck.photos[i].thumb = null; } }
-            ckScan(redraw);
-          } }, icon('camera'), sc ? 'Scan again' : 'Pre-grade the photos')),
+          h('button', { type: 'button', class: 'btn sm' + (sc ? '' : ' primary'), onclick: openScan }, icon('camera'), sc ? 'Open the scan' : 'Pre-grade the photos')),
           sc ? h('div', { class: 'pg-trio' },
             h('div', null, h('small', { text: 'Low' }), h('b', { text: String(sc.lo) })),
             h('div', { class: 'mid' }, h('small', { text: 'Mid' }), h('b', { text: String(sc.mid) })),
             h('div', null, h('small', { text: 'High' }), h('b', { text: String(sc.hi) }))) : h('p', { class: 'note', style: 'margin:0', text: 'The scanner measures centering and checks corners and edges from the front and back photos. If it outlines the sleeve or toploader instead of the card, use Adjust card edges in the scanner.' }),
-          sc ? h('p', { class: 'note', style: 'margin:8px 0 0', text: 'Confidence ' + Math.round((sc.conf || 0) * 100) + '%' + (sc.front ? ' · front centering ' + sc.front.lr + ' left/right, ' + sc.front.tb + ' top/bottom' : '') + '. You can change the chances below.' }) : null));
+          sc ? h('p', { class: 'note', style: 'margin:8px 0 0', text: 'Confidence ' + Math.round((sc.conf || 0) * 100) + '%' + (sc.front ? ' · front centering ' + cenText(sc.front) : '') + '. You can change the chances below.' }) : null));
       }
       // step 4: prices and chances
       var pr = ck.prices;
       function priceIn(k, label) {
         var el = h('input', { class: 'input grade-in', type: 'number', min: '0', step: '0.01', inputmode: 'decimal', value: pr[k] != null ? String(pr[k]) : '', 'aria-label': label });
-        el.addEventListener('input', function () { pr[k] = ckNum(el.value); ck.priceSrc[k] = 'You'; calc(); });
+        el.addEventListener('input', function () { pr[k] = ckNum(el.value); ck.priceSrc[k] = 'You'; delete ck.priceAt[k]; recalc(); });
         return el;
       }
-      var lookBtn = canPull() ? h('button', { type: 'button', class: 'btn sm', disabled: ck.busy || !ck.card.name, onclick: function () { ckLookUp(redraw); } }, icon('search'), 'Look up prices') : null;
+      var lookBtn = canPull() ? h('button', { type: 'button', class: 'btn sm', disabled: busy || !ck.card.name, onclick: async function () { ck.q.price = 'busy'; await ckLookUp(ck); ck.q.price = 'done'; ckPaint(ck); } }, icon('search'), 'Look up prices') : null;
       var prSec = h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h3', { text: ck.graded ? '3. Price' : '4. Prices and chances' }), lookBtn));
       if (ck.graded) {
         add(prSec, h('table', { class: 'grade-table' }, h('tbody', null,
           h('tr', null, h('td', { text: (ck.grader || 'Graded') + ' ' + (ck.grade || '') + ' value' }), h('td', null, priceIn('slab', 'Graded value')), h('td', { class: 'note', text: ck.priceSrc.slab || '' })))));
       } else {
-        var odds = ck.odds || {};
+        var odds = ck.odds || {}, est = ck.est || {};
+        var srcText = function (g, blank) { return ck.priceSrc[g] && pr[g] != null ? ck.priceSrc[g] : [est[g] ? 'Claude\'s guess: ' + money(est[g].v, { whole: est[g].v >= 20 }) : '', blank].filter(Boolean).join('; '); };
+        var gaps = ['raw'].concat(CK_G).filter(function (g) { return est[g] && !(pr[g] > 0); });
         var oddIn = function (g) {
           var el = h('input', { class: 'input grade-in', type: 'number', min: '0', max: '100', step: '1', inputmode: 'numeric', value: odds[g] != null ? String(odds[g]) : '', 'aria-label': 'Chance of ' + CK_LABEL[g] });
-          el.addEventListener('input', function () { ck.odds = ck.odds || {}; ck.odds[g] = ckNum(el.value); calc(); });
+          el.addEventListener('input', function () { ck.odds = ck.odds || {}; ck.odds[g] = ckNum(el.value); ck.oddsTyped = true; recalc(); });
           return el;
         };
         add(prSec, h('table', { class: 'grade-table' },
           h('thead', null, h('tr', null, h('th', { text: 'Grade' }), h('th', { text: 'Chance %' }), h('th', { text: 'Value' }), h('th', { text: 'Source' }))),
           h('tbody', null,
-            CK_G.map(function (g) { return h('tr', null, h('td', { text: CK_LABEL[g] }), h('td', null, oddIn(g)), h('td', null, priceIn(g, CK_LABEL[g] + ' value')), h('td', { class: 'note', text: ck.priceSrc[g] || (g === '8' ? 'blank = raw value' : g === '7' ? 'blank = 75% of raw' : '') })); }),
-            h('tr', { class: 'raw-row' }, h('td', { text: 'Raw (near mint)' }), h('td'), h('td', null, priceIn('raw', 'Raw value')), h('td', { class: 'note', text: ck.priceSrc.raw || '' })))));
+            CK_G.map(function (g) { return h('tr', null, h('td', { text: CK_LABEL[g] }), h('td', null, oddIn(g)), h('td', null, priceIn(g, CK_LABEL[g] + ' value')), h('td', { class: 'note', text: srcText(g, g === '8' ? 'blank = raw value' : g === '7' ? 'blank = 75% of raw' : '') })); }),
+            h('tr', { class: 'raw-row' }, h('td', { text: 'Raw (near mint)' }), h('td'), h('td', null, priceIn('raw', 'Raw value')), h('td', { class: 'note', text: srcText('raw', '') })))));
+        // guesses stay out of the bidding math until the owner puts them in
+        if (gaps.length) add(prSec, h('div', { class: 'btn-row', style: 'margin-top:10px' }, h('button', { type: 'button', class: 'btn sm', text: 'Use Claude\'s guesses', onclick: function () { gaps.forEach(function (g) { ckSetPrice(g, est[g].v, 'Claude\'s guess'); }); draw(); } }),
+          h('span', { class: 'note', text: 'Your top bid won\'t use them until you do.' })));
         if (!ck.odds) add(prSec, h('p', { class: 'note', style: 'margin:8px 0 0', text: 'Run the pre-grade to fill in the chances, or type your own.' }));
       }
       add(root, prSec);
       // step 5: costs and the answer
       function setIn(key, def, label, step) {
         var el = h('input', { class: 'input', type: 'number', min: '0', step: step || 'any', inputmode: 'decimal', value: String(lsGet(key, def)) });
-        el.addEventListener('input', function () { lsSet(key, ckNum(el.value) || 0); calc(); });
+        el.addEventListener('input', function () { lsSet(key, ckNum(el.value) || 0); recalc(); });
         return h('label', { class: 'field' }, h('span', { text: label }), el);
       }
       function shipIn() {
         var el = h('input', { class: 'input', type: 'number', min: '0', step: 'any', inputmode: 'decimal', value: String(feePrefs().ship) });
-        el.addEventListener('change', function () { saveFeePrefs({ ship: ckNum(el.value) || 0 }).then(calc); });
+        el.addEventListener('change', function () { saveFeePrefs({ ship: ckNum(el.value) || 0 }).then(recalc); });
         return h('label', { class: 'field' }, h('span', { text: 'Shipping to PSA and back' }), el);
       }
       var feeIn = h('input', { class: 'input', type: 'number', min: '0', step: 'any', inputmode: 'decimal', placeholder: 'by value', value: ck.feeOverride != null ? String(ck.feeOverride) : '' });
-      feeIn.addEventListener('input', function () { ck.feeOverride = ckNum(feeIn.value); calc(); });
+      feeIn.addEventListener('input', function () { ck.feeOverride = ckNum(feeIn.value); recalc(); });
       add(root, h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h3', { text: ck.graded ? '4. Your costs' : '5. Your costs' })),
         h('div', { class: 'ck-grid' },
           setIn('ckTax', 0, 'Sales tax %', '0.1'),
@@ -6561,6 +7823,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
       var ck = S.check;
       return ckMath({ graded: ck.graded, slabValue: ck.prices.slab, raw: ck.prices.raw, vals: ck.prices, odds: ck.odds, tax: ckTax(), ship: ck.listing.shipping, gradeShip: shipEach(!!lsGet('ckBulk', false)), cushion: ckCushion(), gradeFee: ck.feeOverride });
     }
+    function recalc() { calc(); ckLogSoon(S.check); if (!typing(ansBox)) drawAnswer(); }
     function calc() {
       var ck = S.check, m = ckMathNow(), now = ckNum(ck.listing.price), out = [];
       clear(resultBox);
@@ -6602,13 +7865,14 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
       if (loss != null) t += ' At this price there\'s about a ' + Math.round(loss * 100) + '% chance grading loses money.';
       return h('p', { class: 'ck-verdict ' + (diff == null ? '' : diff >= 0 ? 'gain' : 'loss'), text: t });
     }
+    ckView = paint; ckHistView = function () { paintBox(histBox, drawHist); };
     draw();
-    return function () { draw(); };
+    return paint;
   }
   document.addEventListener('paste', function (e) {
     if (mounted !== 'check') return;
     var items = e.clipboardData && e.clipboardData.files;
-    if (items && items.length) { e.preventDefault(); ckAddFiles(items, function () { if (mounted === 'check') mount(); }); }
+    if (items && items.length) { e.preventDefault(); ckAddFiles(items); }
   });
 
   // ---------- want list ----------
@@ -6753,6 +8017,9 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
             var gst = TL.cleanGrading(o.grading), sel = TL.cleanSell(o.sell);
             if (gst) c.grading = gst;
             if (sel) c.sell = sel;
+            Object.assign(c, TL.cleanChecks(o));
+            var bx = TL.cleanBox(o.box);
+            if (bx) c.box = bx;
             if (o.comps && typeof o.comps === 'object' && !Array.isArray(o.comps) && JSON.stringify(o.comps).length < 40000) {
               c.comps = {};
               Object.keys(o.comps).forEach(function (k) { if (TL.SOURCES[k] && o.comps[k] && typeof o.comps[k] === 'object') c.comps[k] = TL.cleanSourceResult(k, o.comps[k], c, safeUrl(o.comps[k].url) || TL.sourceUrl(k, c), TL.str(o.comps[k].at)); });
@@ -6809,11 +8076,11 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
       p('Pokémon card list: the PokemonTCG/pokemon-tcg-data project, ' + (S.index ? S.index.sets.length + ' sets and ' + S.index.cards.length.toLocaleString() + ' cards, built ' + S.index.raw.built : 'every English set through November 2026') + '. That project is no longer updated, so sets released after it will not be in the list; add those cards by hand.'),
       p('Star Wars card list: all ten Wizards of the Coast Star Wars TCG sets (2002–2005), 1,277 cards, from the SWTCG Table\'s own card data.'),
       p('Values are whatever you enter, or Claude estimates, which come from what Claude knows of past sales and can be out of date. When Toploader runs outside claude.ai it can also pull TCGplayer and Cardmarket prices for linked Pokémon cards from the Pokémon TCG API, which goes offline on March 1, 2027.'),
-      p('In the Claude desktop app, “Prices from the sites” opens SportsCardsPro, eBay sold listings, 130point and PSA (PriceCharting and eBay for Pokémon) in the app\'s built-in browser, and Claude reads the prices off the page: the price for your card\'s grade from the price guides, and the median of the sales that match your exact card and grade. A PSA cert is checked against PSA\'s own page, with its population. Outside the desktop app you can paste a page\'s text instead. Nothing is read until you ask.'),
+      p('In the Claude desktop app, “Prices from the sites” opens SportsCardsPro, eBay sold listings, 130point and PSA (PriceCharting and eBay for Pokémon) in the app\'s built-in browser, and Claude reads the prices off the page: the price for your card\'s grade from the price guides, and the median of the sales that match your exact card and grade. A PSA cert is checked against PSA\'s own page, with its population. Outside the desktop app you can paste a page\'s text instead. Nothing is read until you ask, or add a card on Check.'),
       p('“Open the sites” links search eBay sold listings, 130point, PSA Auction Prices, SportsCardsPro, TCDB and Cardboard Connection for sports cards, and TCGplayer, PriceCharting, eBay, PSA, Cardmarket and Bulbapedia for Pokémon. Toploader is not affiliated with any of them.'),
       h('h3', { text: 'Privacy', style: 'margin:18px 0 10px' }),
       p(S.store && S.store.kind === 'cloud' ? 'Your cards are stored with this page under your own account. Other people who open the page see their own vault, not yours.' : 'Your cards are stored in this browser. Clearing site data deletes them, so back up from the menu.'),
-      p('Photos you scan are sent to Claude only when you press Identify or ask a question.')));
+      p('Photos you scan are sent to Claude only when you press Identify, add one on Check, or ask a question. Each card you check is kept under History on that page until you remove it.')));
   }
 
   // ---------- example cards ----------
@@ -6850,7 +8117,7 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
   async function boot() {
     mount();
     var slowTimer = setTimeout(function () { S.slow = true; if (!S.ready) mount(); }, 10000);
-    initCaps();
+    S.capsReady = initCaps().catch(function () {});
     S.store = await initStore();
     var got = { cards: false, wants: false };
     var firstLoad = function () {
@@ -6867,7 +8134,8 @@ details.paste summary { cursor: pointer; font-weight: 600; font-size: 14px; }
     S.store.watch('wants', function (list) { S.wants = list; got.wants = true; if (S.ready && mounted === 'wants') refresh(); }, function () {});
     S.store.watch('sales', function (list) { S.sales = list; if (S.ready && (mounted === 'pnl' || mounted === 'vault')) refresh(); }, function () {});
     S.store.watch('sets', function (list) { S.lists = list; if (S.ready && (mounted === 'sets' || mounted === 'collection')) refresh(); }, function () {});
-    S.store.watch('deals', function (list) { S.deals = list; if (S.ready && mounted === 'check') refresh(); }, function () {});
+    S.store.watch('deals', function (list) { S.deals = list; if (S.ready && (mounted === 'check' || mounted === 'vault')) refresh(); }, function () {});
+    S.store.watch('checks', function (list) { S.checks = list; if (S.ready && mounted === 'check' && ckHistView) ckHistView(); }, function () {});
     S.store.watchMeta(function (m) { S.meta = m || {}; S.metaReady = true; if (S.ready && (mounted === 'vault' || mounted === 'pnl' || mounted === 'grading')) refresh(); });
     loadIndex().catch(function () {});
   }

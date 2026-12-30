@@ -66,8 +66,10 @@ await p.keyboard.press('Escape');await p.goto('http://tl.test/index.html#vault')
 // duplicates
 await p.getByRole('button',{name:'Check',exact:true}).click();await p.waitForTimeout(400);await p.screenshot({path:`${OUT}/${TAG}_10_dups.png`});const before=await p.locator('#sheet .gr-order').count();await p.locator('#sheet').getByRole('button',{name:'I own 2'}).first().click();await p.waitForTimeout(500);console.log('dups',before,'->',await p.locator('#sheet .gr-order').count());
 await p.keyboard.press('Escape');
-// filters
-for(const [btn,exp] of [['stale','Show']]){}
-await p.locator('.att',{hasText:'two weeks old'}).getByRole('button').click();await p.waitForTimeout(500);console.log('stale filter:',await p.locator('.count-line').textContent());
+// price check: one says the value holds, the next gets a new price
+await p.locator('.att',{hasText:'to check'}).getByRole('button',{name:'Price check'}).click();await p.waitForTimeout(400);
+console.log('PRICE CHECK',(await flat(p.locator('#sheet'))).slice(0,260));
+await p.locator('#sheet').getByRole('button',{name:'Still right'}).click();await p.waitForTimeout(500);
+const held=(await all()).filter(c=>c&&c.checkedAt);console.log('still right:',held.map(c=>c.name+' '+c.checkedAt));if(held.length!==1)errs.push('price check did not save "Still right"');
 }
-console.log('ERRS',JSON.stringify(errs));await b.close()})().catch(e=>{console.error('TEST FAILED',e.message);process.exit(1)});
+console.log('ERRS',JSON.stringify(errs));await b.close();if(errs.length)process.exit(1)})().catch(e=>{console.error('TEST FAILED',e.message);process.exit(1)});

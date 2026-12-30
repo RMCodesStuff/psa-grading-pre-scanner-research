@@ -1,5 +1,5 @@
 src=open('index.live2.html').read()
-ck=open('ck.js').read()
+ck=open('2-ck.js').read()
 def rep(old,new,count=1):
     global src
     n=src.count(old)

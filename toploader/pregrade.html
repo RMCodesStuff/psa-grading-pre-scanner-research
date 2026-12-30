@@ -953,12 +953,16 @@ else{
  const r3=v=>Math.round((+v||0)*1000)/1000;
  const cen=c=>c?{lr:+(+c.lr).toFixed(1),tb:+(+c.tb).toFixed(1),okLR:!!c.okLR,okTB:!!c.okTB}:null;
  $('#eClose').onclick=()=>post({type:'pg:close'});
- $('#eSave').onclick=()=>{if(!S.front)return;const R=result(),P=R.P;let p7=0;for(const g of GR)if(g<8)p7+=P[g]||0;
-  $('#eSave').disabled=true;msg('Saving…');
-  post({type:'pg:save',result:{lo:R.lo,mid:R.mid,hi:R.hi,conf:r3(R.conf),odds:{'10':r3(P[10]),'9':r3(P[9]),'8':r3(P[8]),'7':r3(p7)},
+ // what the scan rests on, so the page that opened it can say how far to trust the grade
+ const about=sd=>{if(!sd)return null;return{full:!!sd.full,tight:sd.how==='tight',cut:!!sd.cut,holder:!!sd.holder,manual:!!sd.manualQuad,locked:sd.refN||0,px:Math.round(Math.min(sd.w.wq,sd.w.hq)),glare:r3(sd.an.glare),quality:r3(sd.q.score),weak:sd.q.parts.filter(x=>x[1]<0.6).sort((a,b)=>a[1]-b[1]).map(x=>x[0])}};
+ const pack=()=>{const R=result(),P=R.P;let p7=0;for(const g of GR)if(g<8)p7+=P[g]||0;
+  return{lo:R.lo,mid:R.mid,hi:R.hi,conf:r3(R.conf),odds:{'10':r3(P[10]),'9':r3(P[9]),'8':r3(P[8]),'7':r3(p7)},
    front:cen(centering(S.front)),back:S.back?cen(centering(S.back)):null,history:S.history,checks:[...S.checks],
-   drivers:[...document.querySelectorAll('#drivers li')].slice(0,3).map(li=>[...li.children].map(x=>x.textContent.trim()).filter(Boolean).join(': ')||li.textContent.trim()).filter(Boolean),ai:S.ai&&S.ai.summary?String(S.ai.summary):''},
-   photos:{front:pgNew.front,back:pgNew.back}})};
+   drivers:[...document.querySelectorAll('#drivers li')].slice(0,3).map(li=>[...li.children].map(x=>x.textContent.trim()).filter(Boolean).join(': ')||li.textContent.trim()).filter(Boolean),ai:S.ai&&S.ai.summary?String(S.ai.summary):'',
+   looked:!!S.ai,issues:S.ai&&Array.isArray(S.ai.photo_issues)?S.ai.photo_issues.slice(0,4).map(x=>String(x).slice(0,160)):[],sides:{front:about(S.front),back:about(S.back)}}};
+ $('#eSave').onclick=()=>{if(!S.front)return;
+  $('#eSave').disabled=true;msg('Saving…');
+  post({type:'pg:save',result:pack(),photos:{front:pgNew.front,back:pgNew.back}})};
  window.addEventListener('message',async e=>{if(e.source!==window.parent)return;const m=e.data||{};
   if(m.type==='pg:init'){
    if(m.theme==='dark'||m.theme==='light')document.documentElement.setAttribute('data-theme',m.theme);
@@ -970,6 +974,10 @@ else{
    if(m.back)await loadSide('back',m.back,true);
    setSide('front');renderAll();syncSave();
    msg(!m.front?'This card has no photo yet. Add the front, then the back.':!m.back?'Scanning the front photo. Add a back photo for a fuller read: PSA grades the back too.':'');
+   // Opened out of sight for a quick estimate: send the measured grade, then the same again after Claude has looked.
+   if(m.auto){const est=stage=>post({type:'pg:est',stage,result:S.front?pack():null});
+    if(S.front&&sample){est('measured');await $('#bAI').onclick()}
+    est('final')}
   }else if(m.type==='pg:ai-res'){const p=pend.get(m.id);if(!p)return;pend.delete(m.id);if(m.error)p.rej(m.error);else p.res(m.result)}
   else if(m.type==='pg:error'){msg(String(m.text||'Could not save.'));syncSave()}
  });

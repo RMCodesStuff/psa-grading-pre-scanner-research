@@ -1,10 +1,11 @@
-# Builds ../index.html from base.html plus the parts in this folder. Run: python3 build.py
+# How the grading page was added on December 22, 2026. Kept for reference: ../index.html has moved on since,
+# so this writes 3-result.html here and leaves the app alone.
 import os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-src=open('base.html').read()
-core=open('core_add.js').read()
-gr=open('gr.js').read()
-css=open('gr.css').read()
+src=open('3-base.html').read()
+core=open('3-core_add.js').read()
+gr=open('3-gr.js').read()
+css=open('3-gr.css').read()
 def rep(old,new,count=1):
     global src
     n=src.count(old)
@@ -192,5 +193,5 @@ rep("""  // ---------- want list ----------
   // ---------- check a listing ----------""", gr+"""
   // ---------- check a listing ----------""")
 rep("""/* check a listing */""", css+"""/* check a listing */""")
-open('../index.html','w').write(src)
+open('3-result.html','w').write(src)
 print('ok',len(src))

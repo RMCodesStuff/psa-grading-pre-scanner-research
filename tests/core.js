@@ -1,6 +1,6 @@
 const fs=require('fs');
 function load(p){const s=fs.readFileSync(p,'utf8');const m=s.match(/<script>([\s\S]*?)<\/script>/);const mod={exports:{}};new Function('module','exports','window','self',m[1]).call({},mod,mod.exports,{},{});return mod.exports}
-const O=load(__dirname+'/../toploader/build/base.html'),T=load(__dirname+'/../toploader/index.html');
+const O=load(__dirname+'/../toploader/history/3-base.html'),T=load(__dirname+'/../toploader/index.html');
 let ok=0,bad=0;const eq=(n,a,b)=>{const A=JSON.stringify(a),B=JSON.stringify(b);if(A===B)ok++;else{bad++;console.log('FAIL',n,A,B)}};
 // old gradeMath unchanged when rows carry no fee
 for(let i=0;i<400;i++){const r=()=>Math.round(Math.random()*1000);const rows=['10','9','8','7'].map(g=>({g,p:r(),v:r()}));const raw=r(),f=r()/10;const a=O.gradeMath(rows,raw,f),b=T.gradeMath(rows,raw,f);eq('gm'+i,[a.ev,a.net,a.verdict,a.need10],[b.ev,b.net,b.verdict,b.need10])}

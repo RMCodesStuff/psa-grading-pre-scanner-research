@@ -5,8 +5,8 @@ Research on how PSA grades trading cards, and a browser tool that estimates a ca
 | Folder | What it is |
 |---|---|
 | `scanner/` | The standalone pre-grade scanner. Open `index.html` in a browser. |
-| `toploader/` | A card collection app with the scanner built in: listing checker with a maximum bid, grading page, PSA fee table, sell plans. `index.html` is the app, `pregrade.html` its scanner. |
-| `toploader/build/` | The parts `toploader/index.html` is built from. Run `python3 toploader/build/build.py` after changing them. `history/` keeps the earlier build steps for reference; their input files are not included. |
+| `toploader/` | A card collection app with the scanner built in. Check a card from one photo, get a maximum bid for a listing, plan grading orders, track offers and sell prices. `index.html` is the app, `pregrade.html` its scanner. Edit them directly; there is no build step. |
+| `toploader/history/` | How earlier versions were put together, for reference only. Nothing here changes the app. |
 | `docs/grading-research.md` | What the research found: centering limits, what each grade allows, fees, how the estimate works, and sources. |
 | `tests/` | Tests that run on made-up cards and photos. |
 | `experiments/` | One-off scripts used while tuning the scanner. Most need photos that are not in this repository. |
@@ -24,6 +24,7 @@ Add a photo of the front and back. It flattens the photo, measures centering, ch
 - It starts with an empty collection and saves to the browser it is opened in. Sync between devices only works in the version hosted on Claude.
 - The card lookup lists (`pokemon-index.json`, `starwars-index.json`) are not included, so suggestions while typing are limited.
 - Sales tax on the Check page starts at 0. Set your own rate there.
+- This copy matches the hosted app as of December 27, 2026, apart from that sales tax default.
 
 ## Tests
 

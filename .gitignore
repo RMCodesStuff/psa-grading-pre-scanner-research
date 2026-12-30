@@ -1,6 +1,7 @@
 node_modules/
 tests/out/
 tests/photos/
+toploader/history/3-result.html
 
 # private: never commit a real collection, photos or keys
 *.env
