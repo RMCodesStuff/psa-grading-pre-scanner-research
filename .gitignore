@@ -1,0 +1,10 @@
+node_modules/
+tests/out/
+tests/photos/
+
+# private: never commit a real collection, photos or keys
+*.env
+.env*
+private/
+cards.json
+*.jsonl

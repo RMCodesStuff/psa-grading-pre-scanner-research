@@ -1,0 +1,516 @@
+[
+ {
+  "id": "s-char",
+  "name": "Charizard",
+  "category": "pokemon",
+  "brand": "The Pokémon Company",
+  "set": "Classic Collection",
+  "number": "4/102",
+  "year": 2026,
+  "value": 120,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 120
+   }
+  ],
+  "paid": 100,
+  "paidAt": "2026-12-01",
+  "grades": {
+   "9": {
+    "v": 200,
+    "src": "Sample",
+    "at": "2026-12-20"
+   },
+   "10": {
+    "v": 450,
+    "src": "Sample",
+    "at": "2026-12-20"
+   }
+  },
+  "location": "Binder"
+ },
+ {
+  "id": "s-spri",
+  "name": "Sprigatito",
+  "category": "pokemon",
+  "brand": "The Pokémon Company",
+  "set": "Delta Reign",
+  "number": "105/103",
+  "year": 2026,
+  "value": 9,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 9
+   }
+  ],
+  "paid": 5,
+  "paidAt": "2026-12-01",
+  "grades": {
+   "9": {
+    "v": 90,
+    "src": "Sample",
+    "at": "2026-12-20"
+   },
+   "10": {
+    "v": 180,
+    "src": "Sample",
+    "at": "2026-12-20"
+   }
+  },
+  "location": "Binder"
+ },
+ {
+  "id": "s-geng",
+  "name": "Gengar",
+  "category": "pokemon",
+  "brand": "The Pokémon Company",
+  "set": "Stormfront",
+  "number": "18/100",
+  "year": 2008,
+  "value": 40,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 40
+   }
+  ],
+  "paid": 35,
+  "paidAt": "2026-12-01",
+  "grades": {
+   "9": {
+    "v": 500,
+    "src": "Sample",
+    "at": "2026-12-20"
+   },
+   "10": {
+    "v": 700,
+    "src": "Sample",
+    "at": "2026-12-20"
+   }
+  },
+  "location": "Binder"
+ },
+ {
+  "id": "s-vict",
+  "name": "Victini",
+  "category": "pokemon",
+  "brand": "The Pokémon Company",
+  "set": "Black Bolt",
+  "number": "012/086",
+  "year": 2025,
+  "value": 2,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 2
+   }
+  ],
+  "paid": 1,
+  "paidAt": "2026-12-01",
+  "grades": {
+   "9": {
+    "v": 35,
+    "src": "Sample",
+    "at": "2026-12-20"
+   },
+   "10": {
+    "v": 1200,
+    "src": "Sample",
+    "at": "2026-12-20"
+   }
+  },
+  "variant": "Stamped"
+ },
+ {
+  "id": "s-zoro",
+  "name": "Zoroark",
+  "category": "pokemon",
+  "brand": "The Pokémon Company",
+  "set": "White Flare",
+  "number": "062/086",
+  "year": 2025,
+  "value": 2,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 2
+   }
+  ],
+  "paid": 1,
+  "paidAt": "2026-12-01",
+  "grades": {
+   "9": {
+    "v": 24,
+    "src": "Sample",
+    "at": "2026-12-20"
+   },
+   "10": {
+    "v": 400,
+    "src": "Sample",
+    "at": "2026-12-20"
+   }
+  }
+ },
+ {
+  "id": "s-jira",
+  "name": "Jirachi ex",
+  "category": "pokemon",
+  "brand": "The Pokémon Company",
+  "set": "30th Celebration",
+  "number": "155/128",
+  "year": 2026,
+  "value": 27,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 27
+   }
+  ],
+  "paid": 20,
+  "paidAt": "2026-12-01",
+  "grades": {
+   "9": {
+    "v": 60,
+    "src": "Sample",
+    "at": "2026-12-20"
+   },
+   "10": {
+    "v": 165,
+    "src": "Sample",
+    "at": "2026-12-20"
+   }
+  }
+ },
+ {
+  "id": "s-typh",
+  "name": "Typhlosion",
+  "category": "pokemon",
+  "brand": "The Pokémon Company",
+  "set": "Neo Genesis",
+  "number": "17/111",
+  "year": 2000,
+  "value": 130,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 130
+   }
+  ],
+  "paid": 90,
+  "paidAt": "2026-12-01",
+  "grades": {
+   "9": {
+    "v": 1300,
+    "src": "Sample",
+    "at": "2026-12-20"
+   },
+   "10": {
+    "v": 366000,
+    "src": "Sample",
+    "at": "2026-12-20"
+   }
+  },
+  "variant": "Holo"
+ },
+ {
+  "id": "s-mew",
+  "name": "Mew ex",
+  "category": "pokemon",
+  "brand": "The Pokémon Company",
+  "set": "30th Celebration",
+  "number": "152/128",
+  "year": 2026,
+  "value": 60,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 60
+   }
+  ],
+  "paid": 50,
+  "paidAt": "2026-12-01",
+  "grades": {
+   "8": {
+    "v": 69,
+    "src": "Sample",
+    "at": "2026-12-20"
+   },
+   "9": {
+    "v": 99,
+    "src": "Sample",
+    "at": "2026-12-20"
+   },
+   "10": {
+    "v": 268,
+    "src": "Sample",
+    "at": "2026-12-20"
+   }
+  },
+  "location": "Out for grading"
+ },
+ {
+  "id": "s-magi",
+  "name": "Magikarp",
+  "category": "pokemon",
+  "brand": "The Pokémon Company",
+  "set": "30th Celebration",
+  "number": "203/193",
+  "year": 2026,
+  "value": 63,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 63
+   }
+  ],
+  "paid": 50,
+  "paidAt": "2026-12-01",
+  "grades": {
+   "9": {
+    "v": 86,
+    "src": "Sample",
+    "at": "2026-12-20"
+   },
+   "10": {
+    "v": 277,
+    "src": "Sample",
+    "at": "2026-12-20"
+   }
+  },
+  "location": "Out for grading"
+ },
+ {
+  "id": "s-ball1",
+  "name": "Sample Slugger",
+  "category": "memorabilia",
+  "brand": "The Pokémon Company",
+  "set": "Signed baseball",
+  "year": 2026,
+  "value": 200,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 200
+   }
+  ],
+  "paid": 40,
+  "paidAt": "2026-12-01",
+  "auto": true,
+  "location": "Out for grading",
+  "variant": "Signed on a side panel"
+ },
+ {
+  "id": "s-ball2",
+  "name": "Sample Slugger",
+  "category": "memorabilia",
+  "brand": "The Pokémon Company",
+  "set": "Signed baseball",
+  "year": 2026,
+  "value": 200,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 200
+   }
+  ],
+  "paid": 40,
+  "paidAt": "2026-12-01",
+  "auto": true,
+  "location": "Out for grading",
+  "variant": "Signed under the logo"
+ },
+ {
+  "id": "s-qb",
+  "name": "Sample Quarterback",
+  "category": "football",
+  "brand": "Panini",
+  "set": "Prizm",
+  "number": "353",
+  "year": 2022,
+  "value": 500,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 500
+   }
+  ],
+  "paid": 300,
+  "paidAt": "2026-12-01",
+  "variant": "Silver Prizm",
+  "rookie": true,
+  "grader": "PSA",
+  "grade": "10",
+  "cert": "12345678",
+  "location": "PSA Vault"
+ },
+ {
+  "id": "s-yv1",
+  "name": "Yveltal ex",
+  "category": "pokemon",
+  "brand": "The Pokémon Company",
+  "set": "Perfect Order",
+  "number": "53/88",
+  "year": 2026,
+  "value": 1.2,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 1.2
+   }
+  ],
+  "location": "Binder"
+ },
+ {
+  "id": "s-yv2",
+  "name": "Yveltal ex",
+  "category": "pokemon",
+  "brand": "The Pokémon Company",
+  "set": "Perfect Order",
+  "number": "53/88",
+  "year": 2026,
+  "value": 1.2,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 1.2
+   }
+  ],
+  "location": "Just pulled"
+ },
+ {
+  "id": "s-old",
+  "name": "Moltres",
+  "category": "pokemon",
+  "brand": "The Pokémon Company",
+  "set": "30th Celebration",
+  "number": "130/128",
+  "year": 2026,
+  "value": 15,
+  "valueAt": "2026-11-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 15
+   }
+  ],
+  "paid": 10,
+  "paidAt": "2026-12-01"
+ },
+ {
+  "id": "s-nocert",
+  "name": "Pikachu",
+  "category": "pokemon",
+  "brand": "The Pokémon Company",
+  "set": "30th Celebration",
+  "number": "28/128",
+  "year": 2026,
+  "value": 45,
+  "valueAt": "2026-12-20",
+  "valueSrc": "Other",
+  "valueNote": "Made-up sample value",
+  "at": "2026-12-01T12:00:00Z",
+  "upd": "2026-12-20T12:00:00Z",
+  "history": [
+   {
+    "d": "2026-12-20",
+    "s": "Other",
+    "v": 45
+   }
+  ],
+  "paid": 30,
+  "paidAt": "2026-12-01",
+  "grader": "TAG",
+  "grade": "10"
+ }
+]

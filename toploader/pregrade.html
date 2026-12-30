@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-grade scan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a grader's bench. Clinical, exact, and honest about uncertainty.
+IDEA: a graded-card slab. The card sits in a clear holder under a label that carries the estimate.
+PICTURE: the scanned card itself, flattened, with its centering guides and corner boxes drawn on it.
+COLOUR and TYPE: white bench (near-black at night), black ink, one cobalt accent, card-stock grey panels; Barlow Condensed numerals with Inter.
+LAYOUT: scanner and label share the first screen; then the factor breakdown, checklist, AI check and PSA reference.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1013);--ink:light-dark(#121418,#eceef2);--mute:light-dark(#596070,#9ba2ae);
+--panel:light-dark(#f3f1ec,#171a1f);--panel2:light-dark(#e9e6df,#1f232a);--line:light-dark(#d9d5cc,#2b3038);
+--acc:light-dark(#2340f0,#8195ff);--accsoft:light-dark(#e3e7ff,#1c2350);--onacc:light-dark(#ffffff,#0b0d1a);
+--good:light-dark(#11733f,#52c98e);--warn:light-dark(#9a5300,#f2a754);--bad:light-dark(#b42318,#ff8073)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,48px)}h2{font-size:clamp(28px,3.6vw,38px);margin-bottom:12px}h3{font-size:24px}h4{font-size:19px}
+p{margin:0 0 12px}a{color:var(--acc)}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.head{padding-bottom:12px}.lede{max-width:68ch;color:var(--mute);margin-top:10px}
+.tool{padding-top:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.bar.sub{margin:12px 0 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);font:600 15px Inter,sans-serif;padding:0 18px;min-height:44px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--ink)}.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.btn.on{background:var(--accsoft);border-color:var(--acc)}
+button:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible+span,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.slab{border-radius:22px;padding:14px;background:linear-gradient(160deg,light-dark(#fbfbfd,#1b1e24),light-dark(#eceef2,#121418));border:1px solid var(--line);box-shadow:inset 0 0 0 6px light-dark(rgba(255,255,255,.7),rgba(255,255,255,.03)),0 18px 40px -24px rgba(0,0,0,.45)}
+.stage{position:relative;margin:0 auto;width:100%;aspect-ratio:5/7;max-height:72vh;border-radius:12px;overflow:hidden;background:var(--panel)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y pinch-zoom}
+.stage.grab canvas{touch-action:none}
+.drop{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;border:2px dashed var(--line);border-radius:12px;color:var(--mute)}
+.drop[hidden]{display:none}.drop b{color:var(--ink);font:600 22px "Barlow Condensed",sans-serif}
+.stage.over .drop,.stage.over{outline:3px solid var(--acc)}
+.busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg) 70%,transparent);font-weight:600}
+.busy[hidden]{display:none}
+.hint,.small{font-size:14px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.toast{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--bad) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));font-size:15px}
+.toast[hidden]{display:none}
+/* label */
+.label{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
+.lab-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--acc);color:var(--onacc);padding:12px 18px;font-weight:600;font-size:15px}
+.lab-top span:last-child{opacity:.85;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+.trio{display:grid;grid-template-columns:1fr 1.35fr 1fr;align-items:end;border-bottom:1px solid var(--line)}
+.trio>div{padding:16px 10px 14px;text-align:center}
+.trio .mid{border-inline:1px solid var(--line);background:var(--panel)}
+.trio small{display:block;font-size:14px;color:var(--mute);font-weight:600}
+.trio b{display:block;font:700 clamp(46px,7vw,64px)/1 "Barlow Condensed",sans-serif;margin:4px 0}
+.trio .mid b{font-size:clamp(72px,11vw,104px);color:var(--acc)}
+.trio span{font-size:14px;color:var(--mute)}.trio .mid span{color:var(--ink);font-weight:600;font-size:16px}
+.conf{padding:14px 18px;border-bottom:1px solid var(--line)}
+.conf-row{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px;font-weight:600}
+.meter{height:10px;border-radius:6px;background:var(--panel2);overflow:hidden}.meter i{display:block;height:100%;background:var(--acc);border-radius:6px;transition:width .5s}
+.conf p{margin:8px 0 0}
+.probs{padding:12px 18px;border-bottom:1px solid var(--line)}
+.probs .hd{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:6px}
+.pr{display:grid;grid-template-columns:2.2em 6.2em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px;padding:3px 6px;border-radius:6px}
+.pr .g{font:700 18px "Barlow Condensed",sans-serif}.pr .n{color:var(--mute);white-space:nowrap}
+.pr .bar2{height:12px;background:var(--panel2);border-radius:4px;overflow:hidden}.pr .bar2 i{display:block;height:100%;background:color-mix(in srgb,var(--acc) 45%,var(--panel2))}
+.pr .v{text-align:right;font-variant-numeric:tabular-nums}
+.pr.in{background:var(--panel)}.pr.m .bar2 i{background:var(--acc)}.pr.m .n{color:var(--ink);font-weight:600}
+.drivers{padding:14px 18px}.drivers h4{margin-bottom:8px}
+.drivers ul{margin:0;padding:0;list-style:none}.drivers li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.drivers li b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.oc{margin:0 18px 14px;padding:10px 12px;border-radius:10px;background:var(--accsoft);font-size:15px}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:0 18px 18px}
+textarea{width:100%;min-height:160px;font:13px/1.45 ui-monospace,Menlo,monospace;margin-top:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px}
+/* factors */
+.factors{background:var(--panel)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.card .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.rng{font:600 17px "Barlow Condensed",sans-serif;white-space:nowrap;padding:2px 10px;border-radius:999px;background:var(--panel)}
+.cent{display:grid;grid-template-columns:4.2em 1fr 1fr;gap:6px 10px;align-items:baseline}
+.cent .face{font-weight:600}.cent b{font:700 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.cent span{display:block;font-size:13px;color:var(--mute)}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.thumbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.thumbs figure{margin:0;text-align:center;font-size:13px}.thumbs canvas{width:100%;aspect-ratio:1;border-radius:8px;background:var(--panel);display:block}
+.thumbs figcaption{margin-top:3px;color:var(--mute)}
+.t-good{color:var(--good)!important}.t-warn{color:var(--warn)!important}.t-bad{color:var(--bad)!important}
+.kv{width:100%;border-collapse:collapse;font-size:14px}.kv td{padding:5px 0;border-top:1px solid var(--line)}.kv td:last-child{text-align:right;white-space:nowrap}
+.qrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px;padding:3px 0}
+.qrow .meter{height:8px}.qrow b{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--mute);font-size:14px;margin:0}
+/* inspect */
+.igrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(18px,3vw,40px)}
+@media(max-width:860px){.igrid{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;padding:0;margin:0 0 14px}legend{font:600 19px "Barlow Condensed",sans-serif;margin-bottom:6px;padding:0}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer;font-size:15px}
+.chk input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--acc);flex:none}
+select{font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.field{display:grid;gap:6px;margin-bottom:14px;font-weight:600;font-size:15px}
+.ai{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel)}
+.ai .out{margin-top:12px;font-size:15px}.ai .out ul{padding-left:18px;margin:6px 0}
+.ai[hidden]{display:none}
+/* reference */
+.ref .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 40px}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t th,table.t td{text-align:left;padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:top}
+table.t th{font-size:14px;color:var(--mute);font-weight:600}
+table.t td.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ref ul{padding-left:20px;margin:0 0 12px}.ref li{margin-bottom:6px}
+.src{font-size:14px;color:var(--mute)}.src li{margin-bottom:4px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}
+.pr{grid-template-columns:2em 5.4em minmax(0,1fr) 3em}.trio>div{padding:12px 4px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+/* Inside Toploader: a bar with Back and Save, no page header or long reference. */
+.ebar{display:none}
+body.embed .ebar{display:flex;position:sticky;top:0;z-index:30;align-items:center;gap:10px;padding:10px max(4vw,12px);background:var(--bg);border-bottom:1px solid var(--line)}
+.ebar .et{flex:1;display:grid;line-height:1.2}.ebar .et small{font-size:13px;color:var(--mute)}.ebar .et b{font:600 20px "Barlow Condensed","Arial Narrow",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.emsg{margin:0;padding:10px max(4vw,12px);background:var(--accsoft);font-size:15px}.emsg[hidden]{display:none}
+body.embed header.head,body.embed section.ref,body.embed #sampleNote{display:none}
+body.embed .tool{padding-top:16px}
+@media(max-width:600px){body.embed .ebar .btn{padding:0 12px}.ebar .et b{font-size:18px}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<div class="ebar" id="ebar"><button class="btn" id="eClose" type="button" aria-label="Back to the card">&larr; Back</button><div class="et"><small>Pre-grade scan</small><b id="eName">Your card</b></div><button class="btn primary" id="eSave" type="button" disabled>Save to card</button></div>
+<p class="emsg" id="eMsg" hidden></p>
+
+<header class="band head"><div class="wrap">
+  <h1>Card pre-grade scanner</h1>
+  <p class="lede">Photograph the front and back of a card. The scanner flattens the photo, measures centering against PSA's tolerances, checks corners, edges and surface, and gives a low, mid and high grade with a confidence level.</p>
+</div></header>
+
+<main class="band tool"><div class="wrap grid">
+  <section class="viewer" aria-label="Card photos">
+    <div class="bar">
+      <div class="seg" role="tablist" aria-label="Card side"><button id="tFront" class="on" role="tab" aria-selected="true">Front</button><button id="tBack" role="tab" aria-selected="false">Back</button></div>
+      <label class="btn primary" for="file" id="addLbl">Add front photo</label>
+      <input id="file" type="file" accept="image/*" multiple hidden>
+    </div>
+    <div class="slab"><div class="stage" id="stage">
+      <canvas id="cv" aria-label="Flattened card with centering guides"></canvas>
+      <div class="drop" id="drop" hidden><b id="dropT">Add a photo of the back</b><span id="dropS">PSA grades the back's centering, corners and edges too. Use a plain background that contrasts with the back's border and shoot straight down.</span><label class="btn primary" for="file">Choose or take a photo</label></div>
+      <div class="busy" id="busy" hidden>Analyzing photo…</div>
+    </div></div>
+    <div class="bar sub">
+      <button class="btn" id="bGuides" aria-pressed="false">Move centering guides</button>
+      <button class="btn" id="bEdges" aria-pressed="false">Adjust card edges</button>
+      <button class="btn" id="bReset">Reset</button>
+    </div>
+    <p class="hint" id="hint">Dashed lines mark the inner frame used for centering. If one is off, move it onto the edge of the print.</p>
+    <p class="toast" id="toast" hidden></p>
+    <p class="note" id="sampleNote">Showing a generated sample card. Add your own photos to replace it. On a phone, the button offers your camera.</p>
+  </section>
+
+  <section class="label" aria-live="polite" aria-label="Estimated grade">
+    <div class="lab-top"><span>Estimated grade · PSA scale</span><span id="labName">Sample card</span></div>
+    <div class="trio">
+      <div><small>Low</small><b id="gLo">–</b><span id="nLo"></span></div>
+      <div class="mid"><small>Mid · most likely</small><b id="gMid">–</b><span id="nMid"></span></div>
+      <div><small>High</small><b id="gHi">–</b><span id="nHi"></span></div>
+    </div>
+    <div class="conf">
+      <div class="conf-row"><span>Confidence</span><span id="confV">–</span></div>
+      <div class="meter"><i id="confBar" style="width:0"></i></div>
+      <p class="small" id="confWhy"></p>
+    </div>
+    <div class="probs"><div class="hd"><span>Chance of each grade</span><span id="pTop"></span></div><div id="probs"></div></div>
+    <div class="drivers"><h4 id="drvH">What's holding it back</h4><ul id="drivers"></ul></div>
+    <p class="oc" id="oc" hidden></p>
+    <div class="actions"><button class="btn" id="bCopy">Copy report</button><span class="small" id="copyMsg"></span></div>
+    <div style="padding:0 18px 18px" id="copyWrap" hidden><textarea id="copyBox" readonly aria-label="Report text"></textarea></div>
+  </section>
+</div></main>
+
+<section class="band factors" aria-label="Factor breakdown"><div class="wrap">
+  <h2>How each factor scored</h2>
+  <p class="muted" style="margin-bottom:16px">Each range is the grade that factor alone would allow. PSA gives one overall grade, and it usually follows the weakest factor.</p>
+  <div class="fgrid" id="fgrid"></div>
+</div></section>
+
+<section class="band" aria-label="Inspection"><div class="wrap igrid">
+  <div>
+    <h2>Your own inspection</h2>
+    <p class="muted" style="margin-bottom:14px">Photos miss things. Tilt the card under a bright lamp, use a loupe if you have one, and tick anything you see. The estimate updates as you go.</p>
+    <label class="field">Card history
+      <select id="hist">
+        <option value="fresh">Pack fresh, sleeved straight from the pack</option>
+        <option value="sleeved">Kept in a sleeve or binder, lightly handled</option>
+        <option value="handled">Played or handled without a sleeve</option>
+        <option value="vintage">Vintage, or history unknown</option>
+      </select>
+    </label>
+    <div id="checks"></div>
+    <label class="field">PSA 10 front-centering limit
+      <select id="std">
+        <option value="55">55/45, the current standard (2025 onward)</option>
+        <option value="60">60/40, the older standard</option>
+      </select>
+    </label>
+  </div>
+  <div>
+    <div class="ai" id="aiBox" hidden>
+      <h3>Ask Claude to inspect the photos</h3>
+      <p class="muted" style="margin:8px 0 12px">Claude looks at the flattened card and zoomed corners for whitening, chipping, scratches, print lines and creases, then the estimate folds in what it finds. This uses your Claude usage.</p>
+      <div class="bar"><button class="btn primary" id="bAI">Inspect with Claude</button><button class="btn" id="bStop" hidden>Stop</button></div>
+      <div class="out" id="aiOut"></div>
+    </div>
+    <div class="ai" id="tips">
+      <h3>Photo tips for a better read</h3>
+      <ul style="padding-left:18px;margin:8px 0 0">
+        <li>Take the card out of its top loader. Plastic adds glare and hides the edges.</li>
+        <li>Pick a plain, matte background that contrasts with the border: white paper for black or dark borders, a dark surface for white, grey or silver borders. Smooth beats textured cloth.</li>
+        <li>Keep the whole card in the frame with a margin of background on every side. A card that runs off the photo can't be measured.</li>
+        <li>Use soft, even light from two sides. Avoid one bright spot on the card.</li>
+        <li>Hold the phone flat above the card and fill about 70% of the frame. Step back and zoom 2× to cut lens bend.</li>
+        <li>Take one extra photo with the light raking across the card from a low angle. Scratches and dents show up that way.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band ref" aria-label="How PSA grades"><div class="wrap">
+  <h2>How PSA grades a card</h2>
+  <p class="muted" style="max-width:72ch;margin-bottom:22px">PSA gives one number from 1 to 10. There are no published subgrades. Graders weigh centering, corners, edges and surface, plus print focus and overall eye appeal. In practice the grade tracks the weakest of these. A card with perfect corners and 70/30 centering is a 7 at best.</p>
+  <div class="cols">
+    <div>
+      <h3 style="margin-bottom:8px">Centering tolerances</h3>
+      <p class="small">The larger border as a share of both borders, measured left to right and top to bottom. PSA calls these limits approximate.</p>
+      <table class="t"><thead><tr><th>Grade</th><th>Front</th><th>Back</th></tr></thead><tbody>
+        <tr><td>10 Gem Mint</td><td class="num">55/45 (60/40 before 2025)</td><td class="num">75/25</td></tr>
+        <tr><td>9 Mint</td><td class="num">60/40 to 65/35</td><td class="num">90/10</td></tr>
+        <tr><td>8 NM-MT</td><td class="num">65/35 to 70/30</td><td class="num">90/10</td></tr>
+        <tr><td>7 Near Mint</td><td class="num">70/30 to 75/25</td><td class="num">90/10</td></tr>
+        <tr><td>6 EX-MT</td><td class="num">80/20</td><td class="num">90/10</td></tr>
+        <tr><td>5 Excellent</td><td class="num">85/15</td><td class="num">90/10</td></tr>
+        <tr><td>4 VG-EX</td><td class="num">85/15</td><td class="num">90/10</td></tr>
+        <tr><td>3 and below</td><td class="num">90/10</td><td class="num">90/10</td></tr>
+      </tbody></table>
+      <p class="small" style="margin-top:10px">Collectors report graders are sometimes stricter than 55/45 for a 10. The scanner treats each limit as a soft edge, not a hard line.</p>
+    </div>
+    <div>
+      <h3 style="margin-bottom:8px">What each grade allows</h3>
+      <table class="t stack"><thead><tr><th>Grade</th><th>Corners, edges and surface</th></tr></thead><tbody>
+        <tr><td>10 Gem Mint</td><td>Four perfectly sharp corners, sharp focus, full original gloss, no staining. A slight factory print flaw is allowed if it doesn't hurt the look.</td></tr>
+        <tr><td>9 Mint</td><td>Only one minor flaw: a very slight wax stain on the back, slightly off-white borders, or a minor print flaw.</td></tr>
+        <tr><td>8 NM-MT</td><td>Looks Mint at first glance. Slight fraying at one or two corners, a minor print flaw, or slightly off-white borders.</td></tr>
+        <tr><td>7 Near Mint</td><td>Slight surface wear on close inspection, slight fraying on some corners, focus slightly off, most gloss kept.</td></tr>
+        <tr><td>6 EX-MT</td><td>Visible surface wear or a print flaw, a very light scratch, slightly graduated corner fraying, very slight edge notching.</td></tr>
+        <tr><td>5 Excellent</td><td>Very minor corner rounding, minor edge chipping, several light scratches, some gloss lost.</td></tr>
+        <tr><td>4 VG-EX</td><td>Slightly rounded corners, light scuffing or scratches. A light crease may show.</td></tr>
+        <tr><td>3 Very Good</td><td>Some corner rounding, noticeable edge wear, much gloss lost. A crease may show.</td></tr>
+        <tr><td>2 Good</td><td>Accelerated corner rounding, obvious surface wear, several creases.</td></tr>
+        <tr><td>1.5 to 1</td><td>Extreme wear, heavy creasing, tears or missing pieces, heavy staining.</td></tr>
+      </tbody></table>
+    </div>
+    <div>
+      <h3 style="margin-bottom:8px">Qualifiers and half grades</h3>
+      <ul>
+        <li><b>OC</b> off-center, <b>MC</b> miscut, <b>PD</b> print defect, <b>OF</b> out of focus, <b>ST</b> stain, <b>MK</b> marks or writing. PSA may give a higher number with a qualifier in place of a lower straight grade. Qualified cards usually sell for noticeably less.</li>
+        <li>OC, MC and PD are factory issues and tend to be tolerated more. ST and MK are damage after the factory and hurt value most.</li>
+        <li>Half grades (1.5 up to 8.5) go to cards at the top end of a grade. PSA has no 9.5, and qualified grades get no half point.</li>
+        <li>Trimmed, recolored or otherwise altered cards get no number grade at all.</li>
+      </ul>
+      <h3 style="margin:18px 0 8px">How this estimate works</h3>
+      <ul>
+        <li>The photo is flattened, then the outer card edge and the inner print frame are found on every side. Centering comes from those border widths, with a measurement error that feeds the result.</li>
+        <li>Corners and edges are checked for white wear against the border color and for nicks in the card's outline. These signals are rules of thumb, not trained on PSA-graded cards.</li>
+        <li>Each factor becomes a set of odds for the highest grade it allows. Multiplying them gives the chance of each final grade, which matches how the weakest factor rules.</li>
+        <li>Low, mid and high are the 15th, 50th and 85th percentiles, so about 7 in 10 outcomes fall between low and high. Confidence blends photo quality, how tight the odds are, and how much evidence you added.</li>
+      </ul>
+    </div>
+  </div>
+  <h3 style="margin:26px 0 8px">Sources</h3>
+  <ul class="src">
+    <li><a href="https://www.psacard.com/resources/gradingstandards">PSA grading standards</a>, the official definitions (check here for current wording)</li>
+    <li><a href="https://www.cardcenteringcalculator.com/articles/psa-centering-standards">PSA centering standards by grade</a> and <a href="https://blakecrosley.com/blog/how-card-centering-is-judged">how card centering is judged</a></li>
+    <li><a href="https://pregradecards.com/blog/card-centering-guide-2026-psa-bgs-cgc-centering-requirements">2025 change of the PSA 10 limit to 55/45</a> and <a href="https://www.coffeeandfun.com/blog/psa-centering-tolerances/">a note that PSA calls its numbers approximate</a></li>
+    <li><a href="https://www.elitefourum.com/t/psa-10-and-centering-tolerances/30614">Collector reports on how strictly 55/45 is applied</a></li>
+    <li><a href="https://issuu.com/psamagazine.com/docs/psa0723_magazine/s/28599578">PSA Magazine on qualifiers and half points</a> and <a href="https://pregradecards.com/blog/psa-qualifiers-explained-2026">a qualifier guide</a></li>
+    <li><a href="https://pregradecards.com/blog/how-to-inspect-cards-before-grading">How to inspect a card before grading</a></li>
+  </ul>
+  <p class="small" style="margin-top:14px">This is an estimate from photos, not a PSA grade, and the scanner is not affiliated with PSA. Fine scratches, print lines and dents often only show in hand.</p>
+</div></section>
+
+<script>
+{
+'use strict';
+const $=s=>document.querySelector(s);
+const GR=[1,1.5,2,3,4,5,6,7,8,9,10];
+const NAME={10:'Gem Mint',9:'Mint',8:'NM-MT',7:'Near Mint',6:'EX-MT',5:'Excellent',4:'VG-EX',3:'Very Good',2:'Good',1.5:'Fair',1:'Poor'};
+const THR={1:-Infinity,1.5:1.25,2:1.75,3:2.5,4:3.5,5:4.5,6:5.5,7:6.5,8:7.5,9:8.5,10:9.5};
+// grade: [front strict, front lenient, back strict, back lenient] as larger-border %
+const CEN={10:[55,57,75,77],9:[60,65,90,91],8:[65,70,90,91],7:[70,75,90,91],6:[80,82,90,91],5:[85,87,90,91],4:[85,87,90,91],3:[90,91,90,91],2:[90,91,90,91],1.5:[90,92,90,92]};
+const PRIOR={fresh:[10.0,1.1],sleeved:[9.5,1.3],handled:[7.6,1.8],vintage:[6.3,2.2]};
+const CHECKS=[
+ {id:'c_tip',g:'Corners',f:'co',t:'Tiny white spot on a corner tip, only seen under magnification',mu:8.7,sd:.6},
+ {id:'c_fray',g:'Corners',f:'co',t:'Fraying you can see without magnification on one or two corners',mu:7.3,sd:.7},
+ {id:'c_round',g:'Corners',f:'co',t:'Fraying on three or four corners, or a soft, rounded corner',mu:5.2,sd:.9},
+ {id:'c_ding',g:'Corners',f:'co',t:'A bent, dinged or folded corner',mu:3.8,sd:1},
+ {id:'e_light',g:'Edges',f:'ed',t:'Light whitening along an edge, often on the back',mu:8.1,sd:.8},
+ {id:'e_chip',g:'Edges',f:'ed',t:'Chipping, nicks or heavy edge whitening',mu:5.8,sd:1},
+ {id:'e_cut',g:'Edges',f:'ed',t:'A rough or uneven factory cut',mu:7.6,sd:1},
+ {id:'s_print',g:'Surface',f:'su',t:'A print line, print dot or ink spot from the factory',mu:8.2,sd:.8},
+ {id:'s_scratch',g:'Surface',f:'su',t:'Scratches or scuffs when tilted under light',mu:6.4,sd:1},
+ {id:'s_gloss',g:'Surface',f:'su',t:'Loss of gloss or general surface wear',mu:5.4,sd:1},
+ {id:'s_dent',g:'Surface',f:'su',t:'A dent, indentation or pressure mark',mu:5.4,sd:1},
+ {id:'s_stain',g:'Surface',f:'su',t:'A stain, discoloration or wax residue',mu:5,sd:1.5},
+ {id:'s_crease',g:'Surface',f:'su',t:'A crease or bend line, even a light one',mu:3.7,sd:.8},
+ {id:'s_heavy',g:'Surface',f:'su',t:'Several creases, a tear or a missing piece',mu:1.7,sd:.6},
+ {id:'s_mark',g:'Surface',f:'su',t:'Writing, pen or pencil marks',mu:2.6,sd:1.2},
+ {id:'loupe',g:'Checked',f:'',t:'I looked closely under bright light, ideally with a loupe, and found none of the above'}
+];
+const store={get(k,d){try{const v=localStorage.getItem('pg.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pg.'+k,JSON.stringify(v))}catch(e){}}};
+const S={side:'front',front:null,back:null,mode:'view',history:store.get('history','fresh'),std:store.get('std',55),checks:new Set(),ai:null,sample:true,name:'Sample card'};
+if(!PRIOR[S.history])S.history='fresh';
+const EMBED=window.parent!==window&&/embed/.test(location.hash);const pgNew={front:null,back:null};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const fmt=g=>String(g);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lum=(r,g,b)=>0.299*r+0.587*g+0.114*b;
+const sat=(r,g,b)=>{const mx=Math.max(r,g,b),mn=Math.min(r,g,b);return mx<1?0:(mx-mn)/mx};
+const cd=(a,b)=>{const dr=a[0]-b[0],dg=a[1]-b[1],db=a[2]-b[2];return Math.sqrt(0.35*dr*dr+0.45*dg*dg+0.2*db*db)};
+const med=v=>{if(!v.length)return 0;const s=Array.from(v).sort((a,b)=>a-b),n=s.length;return n%2?s[n>>1]:(s[n/2-1]+s[n/2])/2};
+const pct=(v,p)=>{if(!v.length)return 0;const s=Array.from(v).sort((a,b)=>a-b);return s[clamp(Math.floor(p*(s.length-1)),0,s.length-1)]};
+const medC=a=>{const o=[0,0,0];if(!a.length)return o;for(let k=0;k<3;k++)o[k]=med(a.map(c=>c[k]));return o};
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const cx2=c=>c.getContext('2d',{willReadFrequently:true});
+const dist2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const tick=()=>new Promise(r=>setTimeout(r,40));
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function sev(s,tab){if(s<=tab[0][0])return tab[0][1];for(let i=1;i<tab.length;i++){if(s<=tab[i][0]){const[a,va]=tab[i-1],[b,vb]=tab[i];return va+(vb-va)*(s-a)/(b-a)}}return tab[tab.length-1][1]}
+function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+function samp(D,W,H,x,y,o){if(x<0)x=0;if(y<0)y=0;if(x>W-1.001)x=W-1.001;if(y>H-1.001)y=H-1.001;const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=(y0*W+x0)*4,j=i+W*4;for(let k=0;k<3;k++){const a=D[i+k]+(D[i+4+k]-D[i+k])*fx,b=D[j+k]+(D[j+4+k]-D[j+k])*fx;o[k]=a+(b-a)*fy}return o}
+
+/* ---------- card detection ---------- */
+function morph(m,w,h,r,dil){const t=new Uint8Array(w*h),o=new Uint8Array(w*h),oob=dil?0:1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=1-oob;for(let k=-r;k<=r;k++){const xx=x+k,b=xx<0||xx>=w?oob:m[y*w+xx];if(dil?b:!b){v=oob;break}}t[y*w+x]=v}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=1-oob;for(let k=-r;k<=r;k++){const yy=y+k,b=yy<0||yy>=h?oob:t[yy*w+x];if(dil?b:!b){v=oob;break}}o[y*w+x]=v}
+ return o}
+function fitLine(pts,tol){let P=pts,L=null;for(let it=0;it<4&&P.length>=5;it++){let mx=0,my=0;for(const p of P){mx+=p[0];my+=p[1]}mx/=P.length;my/=P.length;let sxx=0,syy=0,sxy=0;for(const p of P){const dx=p[0]-mx,dy=p[1]-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}
+ const th=0.5*Math.atan2(2*sxy,sxx-syy),nx=-Math.sin(th),ny=Math.cos(th);L={nx,ny,c:nx*mx+ny*my};const res=P.map(p=>Math.abs(nx*p[0]+ny*p[1]-L.c)),md=med(res);L.res=md;L.n=P.length;const lim=Math.max(tol,3*1.4826*md);P=P.filter((p,i)=>res[i]<=lim)}return L}
+function isect(a,b){const det=a.nx*b.ny-a.ny*b.nx;if(Math.abs(det)<1e-9)return null;return[(a.c*b.ny-a.ny*b.c)/det,(a.nx*b.c-a.c*b.nx)/det]}
+function quadOK(q,W,H){if(!q||q.some(p=>!p||!isFinite(p[0])||!isFinite(p[1])))return false;let sg=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=q[(i+2)%4];const z=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(z<=0)return false}
+ const area=Math.abs(q.reduce((s,p,i)=>{const n=q[(i+1)%4];return s+p[0]*n[1]-n[0]*p[1]},0))/2;if(area<0.03*W*H)return false;
+ const w=(dist2(q[0],q[1])+dist2(q[3],q[2]))/2,h=(dist2(q[0],q[3])+dist2(q[1],q[2]))/2,r=Math.max(w,h)/Math.min(w,h);return r>1.15&&r<1.75}
+function comps(m,w,h,minA){const lab=new Int32Array(w*h),st=[],out=[];let id=0;
+ for(let p=0;p<w*h;p++){if(!m[p]||lab[p])continue;id++;let n=0;st.push(p);lab[p]=id;while(st.length){const q=st.pop();n++;const x=q%w;
+  if(x>0&&m[q-1]&&!lab[q-1]){lab[q-1]=id;st.push(q-1)}if(x<w-1&&m[q+1]&&!lab[q+1]){lab[q+1]=id;st.push(q+1)}if(q>=w&&m[q-w]&&!lab[q-w]){lab[q-w]=id;st.push(q-w)}if(q<w*(h-1)&&m[q+w]&&!lab[q+w]){lab[q+w]=id;st.push(q+w)}}
+  if(n>=minA)out.push({id,n})}return{lab,out}}
+function hull(P){P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+ for(const p of P){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+ for(let i=P.length-1;i>=0;i--){const p=P[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+ lo.pop();up.pop();return lo.concat(up)}
+function polyA(q){let s=0;for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length];s+=a[0]*b[1]-b[0]*a[1]}return s/2}
+function maxQuad(H){const n=H.length;if(n<4)return null;const tri=(a,b,c)=>Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2;let best=-1,bq=null;
+ for(let i=0;i<n;i++)for(let k=i+2;k<n;k++){let m1=0,j1=-1;for(let j=i+1;j<k;j++){const t=tri(H[i],H[j],H[k]);if(t>m1){m1=t;j1=j}}let m2=0,l1=-1;for(let l=k+1;l<n+i;l++){const t=tri(H[i],H[k],H[l%n]);if(t>m2){m2=t;l1=l%n}}
+  if(j1>=0&&l1>=0&&m1+m2>best){best=m1+m2;bq=[i,j1,k,l1]}}return bq?bq.map(i=>H[i]):null}
+function projAspect(q,w,h){// true long/short ratio of the rectangle seen as quad q (TL,TR,BR,BL), principal point at centre, best over plausible phone focal lengths
+ const cx=w/2,cy=h/2,M=[q[0],q[1],q[3],q[2]].map(p=>[p[0]-cx,p[1]-cy,1]),cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const m14=cr(M[0],M[3]),k2=dt(m14,M[2])/dt(cr(M[1],M[3]),M[2]),k3=dt(m14,M[1])/dt(cr(M[2],M[3]),M[1]);
+ const n2=M[1].map((v,i)=>k2*v-M[0][i]),n3=M[2].map((v,i)=>k3*v-M[0][i]);
+ const qw=(dist2(q[0],q[1])+dist2(q[3],q[2]))/2,qh=(dist2(q[0],q[3])+dist2(q[1],q[2]))/2,naive=Math.max(qw,qh)/Math.min(qw,qh);
+ if(!isFinite(k2)||!isFinite(k3)||k2<=0||k3<=0)return naive;
+ let best=naive,bd=Math.abs(Math.log(naive/1.4));
+ for(const fm of[0.55,0.7,0.85,1,1.2,1.5]){const f=fm*Math.max(w,h),a=(n2[0]**2+n2[1]**2)/f/f+n2[2]**2,b=(n3[0]**2+n3[1]**2)/f/f+n3[2]**2;if(!(a>0&&b>0))continue;let r=Math.sqrt(a/b);r=Math.max(r,1/r);const d=Math.abs(Math.log(r/1.4));if(d<bd){bd=d;best=r}}
+ return best}
+function cutQ(q,w,h){for(let s=0;s<4;s++){const a=q[s],b=q[(s+1)%4];let k=0;for(let i=0;i<=20;i++){const x=a[0]+(b[0]-a[0])*i/20,y=a[1]+(b[1]-a[1])*i/20;if(x<2.5||y<2.5||x>w-2.5||y>h-2.5)k++}if(k>=7)return true}return q.some(p=>p[0]<-1||p[1]<-1||p[0]>w+1||p[1]>h+1)}
+function inQuad(q,p,tol){for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],L=dist2(a,b);if(((p[0]-a[0])*(b[1]-a[1])-(p[1]-a[1])*(b[0]-a[0]))/L>tol)return false}return true}
+function snapQuad(q0,ed,m,w,h){// choose each side among straight gradient lines near it; score whole quads
+ const{mag,gx,gy,thr,EM}=ed;let seed=777;const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff;const opts=[];
+ for(let s=0;s<4;s++){const a=q0[s],b=q0[(s+1)%4],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=uy,ny=-ux;const P=[];
+  const xs=Math.max(1,Math.floor(Math.min(a[0],b[0])-0.32*L)),xe=Math.min(w-2,Math.ceil(Math.max(a[0],b[0])+0.32*L)),ys=Math.max(1,Math.floor(Math.min(a[1],b[1])-0.32*L)),ye=Math.min(h-2,Math.ceil(Math.max(a[1],b[1])+0.32*L));
+  for(let y=ys;y<=ye;y++)for(let x=xs;x<=xe;x++){const p=y*w+x,g=mag[p];if(g<thr)continue;const X=x+0.5,Y=y+0.5,t=((X-a[0])*ux+(Y-a[1])*uy)/L;if(t<-0.02||t>1.02)continue;const dn=(X-a[0])*nx+(Y-a[1])*ny;if(dn<-0.22*L||dn>0.3*L)continue;if(Math.abs(gx[p]*nx+gy[p]*ny)<0.8*g)continue;P.push([X,Y,gx[p]/g,gy[p]/g])}
+  const found=[];if(P.length>=10){for(let it=0;it<300;it++){const p1=P[(rnd()*P.length)|0],p2=P[(rnd()*P.length)|0],ex=p2[0]-p1[0],ey=p2[1]-p1[1],el=Math.hypot(ex,ey);if(el<0.12*L)continue;let lx=ey/el,ly=-ex/el;if(lx*nx+ly*ny<0){lx=-lx;ly=-ly}if(lx*nx+ly*ny<0.88)continue;
+    const c=lx*p1[0]+ly*p1[1];let inl=0;for(const p of P){if(Math.abs(lx*p[0]+ly*p[1]-c)<=1.3&&Math.abs(p[2]*lx+p[3]*ly)>0.85)inl++}if(inl>=Math.max(10,0.2*L))found.push({inl,lx,ly,c})}}
+  found.sort((u,v)=>v.inl-u.inl);const keep=[];const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+  for(const f of found){const off=f.lx*mx+f.ly*my-f.c;if(keep.some(k=>Math.abs((k.lx*mx+k.ly*my-k.c)-off)<4&&k.lx*f.lx+k.ly*f.ly>0.997))continue;
+   const pts=P.filter(p=>Math.abs(f.lx*p[0]+f.ly*p[1]-f.c)<=1.5);const ln=fitLine(pts,1.0);if(ln)keep.push({nx:ln.nx,ny:ln.ny,c:ln.c,lx:f.lx,ly:f.ly});if(keep.length>=4)break}
+  const o=keep.map(k=>({nx:k.nx,ny:k.ny,c:k.c}));o.push({nx,ny,c:nx*a[0]+ny*a[1]});opts.push(o)}
+ // mask points near the quad for spill/fill tests
+ const cx=(q0[0][0]+q0[1][0]+q0[2][0]+q0[3][0])/4,cy=(q0[0][1]+q0[1][1]+q0[2][1]+q0[3][1])/4,R=q0.reduce((r,p)=>Math.max(r,Math.hypot(p[0]-cx,p[1]-cy)),0)*1.35;
+ const Gq=q0.map(p=>[cx+(p[0]-cx)*1.15,cy+(p[1]-cy)*1.15]),gl=[0,1,2,3].map(i=>{const a=Gq[i],b=Gq[(i+1)%4],L=dist2(a,b),nx=(b[1]-a[1])/L,ny=-(b[0]-a[0])/L;return[nx,ny,nx*a[0]+ny*a[1]]});
+ const MP=[];for(let y=Math.max(0,Math.floor(cy-R));y<Math.min(h,cy+R);y+=2)for(let x=Math.max(0,Math.floor(cx-R));x<Math.min(w,cx+R);x+=2)if(m[y*w+x]&&gl.every(l=>l[0]*(x+0.5)+l[1]*(y+0.5)-l[2]<=0))MP.push([x+0.5,y+0.5]);
+ let best=null;const n=opts.map(o=>o.length);
+ for(let i0=0;i0<n[0];i0++)for(let i1=0;i1<n[1];i1++)for(let i2=0;i2<n[2];i2++)for(let i3=0;i3<n[3];i3++){const Ls=[opts[0][i0],opts[1][i1],opts[2][i2],opts[3][i3]];
+  const q=[isect(Ls[3],Ls[0]),isect(Ls[0],Ls[1]),isect(Ls[1],Ls[2]),isect(Ls[2],Ls[3])];if(q.some(p=>!p||!isFinite(p[0])||!isFinite(p[1])||p[0]<-0.1*w||p[1]<-0.1*h||p[0]>1.1*w||p[1]>1.1*h))continue;
+  let cv=true;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=q[(i+2)%4];if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])<=0)cv=false}if(!cv)continue;
+  const A=polyA(q);if(A<0.3*polyA(q0)||A>2.5*polyA(q0))continue;const ar=projAspect(q,w,h),aS=Math.exp(-(((ar-1.4)/0.17)**2));if(aS<0.05)continue;
+  let ns=0,hit=0;for(let s=0;s<4;s++){const a=q[s],b=q[(s+1)%4],L=dist2(a,b);for(let k=0;k<L;k+=1){const t=0.05+0.9*k/L,X=Math.round(a[0]+(b[0]-a[0])*t-0.5),Y=Math.round(a[1]+(b[1]-a[1])*t-0.5);ns++;if(X>=0&&Y>=0&&X<w&&Y<h&&EM[Y*w+X])hit++}}
+  const sup=hit/Math.max(1,ns),sl=[0,1,2,3].map(i=>{const a=q[i],b=q[(i+1)%4],L=dist2(a,b),nx=(b[1]-a[1])/L,ny=-(b[0]-a[0])/L;return[nx,ny,nx*a[0]+ny*a[1]]});
+  let ins=0,outc=0;for(const p of MP){if(sl.some(l=>l[0]*p[0]+l[1]*p[1]-l[2]>1.5))outc++;else ins++}const fill=ins*4/A,out=outc/Math.max(1,ins+outc);
+  const sc=sup**2*aS*(1-out)**4*clamp((fill-0.25)/0.3,0,1);if(!best||sc>best.sc)best={q,sc,sup,out,fill,ar}}
+ return best}
+function candQuad(lab,id,n,w,h){
+ const ids=id instanceof Set?id:new Set([id]),In=p=>ids.has(lab[p]);let x0=w,x1=-1,y0=h,y1=-1;const P=[],B=[];
+ for(let y=0;y<h;y++){let mn=-1,mx=-1;for(let x=0;x<w;x++){const p=y*w+x;if(!In(p))continue;if(mn<0)mn=x;mx=x;
+   if(x===0||y===0||x===w-1||y===h-1||!In(p-1)||!In(p+1)||!In(p-w)||!In(p+w))B.push([x+0.5,y+0.5])}
+  if(mn>=0){P.push([mn,y],[mn,y+1],[mx+1,y],[mx+1,y+1]);if(mn<x0)x0=mn;if(mx>x1)x1=mx;if(y<y0)y0=y;y1=y}}
+ if(x1-x0<12||y1-y0<12)return null;
+ let H=hull(P);if(H.length>90){const st=Math.ceil(H.length/90);H=H.filter((p,i)=>i%st===0)}
+ let q=maxQuad(H);if(!q)return null;if(polyA(q)<0)q=[q[0],q[3],q[2],q[1]];
+ // rotate so q[0] is top-left (smallest x+y)
+ let r0=0;for(let i=1;i<4;i++)if(q[i][0]+q[i][1]<q[r0][0]+q[r0][1])r0=i;q=[0,1,2,3].map(i=>q[(r0+i)%4]);
+ const Ah=Math.abs(polyA(H)),diag=Math.hypot(x1-x0,y1-y0);
+ // per-side RANSAC: the card edge is the longest straight run of boundary that nothing of the region lies outside of
+ let seed=12345;const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff;
+ const lines=[];for(let s=0;s<4;s++){const a=q[s],b=q[(s+1)%4],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=uy,ny=-ux;// n points outward (clockwise quad)
+  const cand=[];for(const p of B){const t=((p[0]-a[0])*ux+(p[1]-a[1])*uy)/L;if(t<-0.05||t>1.05)continue;const dn=(p[0]-a[0])*nx+(p[1]-a[1])*ny;if(dn>-0.28*L&&dn<0.05*L)cand.push(p)}
+  let best=null,bn=0;if(cand.length>=10){for(let it=0;it<220;it++){const p1=cand[(rnd()*cand.length)|0],p2=cand[(rnd()*cand.length)|0],ex=p2[0]-p1[0],ey=p2[1]-p1[1],el=Math.hypot(ex,ey);if(el<0.15*L)continue;
+    let lx=ey/el,ly=-ex/el;if(lx*nx+ly*ny<0){lx=-lx;ly=-ly}if(lx*nx+ly*ny<0.9)continue;const c=lx*p1[0]+ly*p1[1];let inl=0,outn=0;
+    for(const p of cand){const d=lx*p[0]+ly*p[1]-c;if(Math.abs(d)<=1.2)inl++;else if(d>2.5)outn++}if(outn>0.02*cand.length+2)continue;if(inl>bn){bn=inl;best={lx,ly,c}}}}
+  let ln=null;if(best&&bn>=Math.max(8,0.22*L)){const pts=cand.filter(p=>Math.abs(best.lx*p[0]+best.ly*p[1]-best.c)<=1.5);ln=fitLine(pts,1.0)||{nx:best.lx,ny:best.ly,c:best.c}}
+  if(!ln)ln={nx,ny,c:nx*a[0]+ny*a[1]};lines.push(ln)}
+ const q2=[isect(lines[3],lines[0]),isect(lines[0],lines[1]),isect(lines[1],lines[2]),isect(lines[2],lines[3])];
+ if(q2.every(p=>p&&isFinite(p[0])&&isFinite(p[1]))&&q2.every((p,i)=>dist2(p,q[i])<0.35*diag))q=q2;
+ if(polyA(q)<=0)return null;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=q[(i+2)%4];if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])<=0)return null}
+ const Aq=polyA(q),ar=projAspect(q,w,h);
+ // perimeter support from the region's boundary, and how much of the region spills outside the quad
+ const BM=new Uint8Array(w*h);for(const p of B){const X=p[0]|0,Y=p[1]|0;for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const xx=X+ox,yy=Y+oy;if(xx>=0&&yy>=0&&xx<w&&yy<h)BM[yy*w+xx]=1}}
+ let ns=0,hit=0;for(let s2=0;s2<4;s2++){const a=q[s2],b=q[(s2+1)%4],L=dist2(a,b);for(let k=0;k<L;k++){const t=0.05+0.9*k/L,X=Math.round(a[0]+(b[0]-a[0])*t-0.5),Y=Math.round(a[1]+(b[1]-a[1])*t-0.5);ns++;if(X>=0&&Y>=0&&X<w&&Y<h&&BM[Y*w+X])hit++}}
+ const sup=ns?hit/ns:0;const sl=[0,1,2,3].map(i=>{const a=q[i],b=q[(i+1)%4],L=dist2(a,b),nx=(b[1]-a[1])/L,ny=-(b[0]-a[0])/L;return[nx,ny,nx*a[0]+ny*a[1]]});
+ let outc=0;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(!In(y*w+x))continue;const X=x+0.5,Y=y+0.5;if(sl.some(l=>l[0]*X+l[1]*Y-l[2]>2))outc++}
+ const out=outc/n,fill=n/Aq,rect=Math.min(Ah,Aq)/Math.max(Ah,Aq),aS=Math.exp(-(((ar-1.4)/0.17)**2)),fr=Aq/(w*h),sizeS=fr<0.01?0:fr>0.9?0.15:clamp(0.35+fr/0.12,0,1);
+ const touch=cutQ(q,w,h),inside=q.every(p=>p[0]>-2&&p[1]>-2&&p[0]<w+2&&p[1]<h+2),fillS=clamp((fill-0.3)/0.3,0,1);
+ return{q,score:sup**2*(1-out)**6*aS*sizeS*fillS*(touch?0.3:1)*(inside?1:0.5),touch,rect,sup,out,ar,fr,fill}}
+function detect(src,o={}){
+ const W=src.width,H=src.height,sc=480/Math.max(W,H),w=Math.max(16,Math.round(W*sc)),h=Math.max(16,Math.round(H*sc)),N=w*h;
+ const sm=mk(w,h),sx=cx2(sm);sx.drawImage(src,0,0,w,h);const d=sx.getImageData(0,0,w,h).data,px=[0,0,0],c2=[0,0,0];
+ const full=()=>({full:true,bg:[128,128,128],quad:[[0,0],[W-1,0],[W-1,H-1],[0,H-1]],sc});
+ // dominant background colour, then a coarse local background grid to absorb lighting gradients
+ const hist=new Uint32Array(4096);for(let i=0;i<d.length;i+=4)hist[((d[i]>>4)<<8)|((d[i+1]>>4)<<4)|(d[i+2]>>4)]++;
+ let bb=0,bv=-1;for(let r=0;r<16;r++)for(let g=0;g<16;g++)for(let b=0;b<16;b++){let s=0;for(let dr=-1;dr<=1;dr++)for(let dg=-1;dg<=1;dg++)for(let db=-1;db<=1;db++){const R=r+dr,G=g+dg,B=b+db;if(R>=0&&G>=0&&B>=0&&R<16&&G<16&&B<16)s+=hist[(R<<8)|(G<<4)|B]}if(s>bv){bv=s;bb=(r<<8)|(g<<4)|b}}
+ const br=bb>>8,bgc=(bb>>4)&15,bbl=bb&15;let acc=[0,0,0],an=0;for(let i=0;i<d.length;i+=4){if(Math.abs((d[i]>>4)-br)<=1&&Math.abs((d[i+1]>>4)-bgc)<=1&&Math.abs((d[i+2]>>4)-bbl)<=1){acc[0]+=d[i];acc[1]+=d[i+1];acc[2]+=d[i+2];an++}}
+ let bg0=an?acc.map(v=>v/an):[128,128,128];
+ // inside a holder the card can fill most of the crop, so the most common colour is the card's; use the crop's border (the plastic) instead
+ if(o.edgeBg){const ring=[],bw=Math.max(2,Math.round(0.025*Math.min(w,h)));for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){if(x>=bw&&y>=bw&&x<w-bw&&y<h-bw)continue;const i=(y*w+x)*4;ring.push([d[i],d[i+1],d[i+2]])}if(ring.length>20)bg0=medC(ring)}
+ const T=8,ts=Math.ceil(Math.max(w,h)/T),tw=Math.ceil(w/ts),th=Math.ceil(h/ts),tile=new Array(tw*th).fill(null);
+ for(let ty=0;ty<th;ty++)for(let tx=0;tx<tw;tx++){const arr=[];let tot=0;for(let y=ty*ts;y<Math.min(h,(ty+1)*ts);y+=2)for(let x=tx*ts;x<Math.min(w,(tx+1)*ts);x+=2){tot++;const i=(y*w+x)*4;px[0]=d[i];px[1]=d[i+1];px[2]=d[i+2];if(cd(px,bg0)<50)arr.push([d[i],d[i+1],d[i+2]])}if(arr.length>=0.2*tot)tile[ty*tw+tx]=medC(arr)}
+ for(let pass=0;pass<12&&tile.some(t=>!t);pass++){const nt=tile.slice();for(let ty=0;ty<th;ty++)for(let tx=0;tx<tw;tx++){if(tile[ty*tw+tx])continue;const nb=[];for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=tx+dx,Y=ty+dy;if(X>=0&&Y>=0&&X<tw&&Y<th&&tile[Y*tw+X])nb.push(tile[Y*tw+X])}if(nb.length)nt[ty*tw+tx]=medC(nb)}for(let i=0;i<nt.length;i++)tile[i]=nt[i]}
+ for(let i=0;i<tile.length;i++)if(!tile[i])tile[i]=bg0;
+ const bgAt=(x,y,o)=>{const fx=clamp(x/ts-0.5,0,tw-1),fy=clamp(y/ts-0.5,0,th-1),x0=Math.floor(fx),y0=Math.floor(fy),x1=Math.min(tw-1,x0+1),y1=Math.min(th-1,y0+1),ax=fx-x0,ay=fy-y0;
+  for(let k=0;k<3;k++){const a=tile[y0*tw+x0][k]*(1-ax)+tile[y0*tw+x1][k]*ax,b=tile[y1*tw+x0][k]*(1-ax)+tile[y1*tw+x1][k]*ax;o[k]=a*(1-ay)+b*ay}return o};
+ const D=new Float32Array(N);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;px[0]=d[i];px[1]=d[i+1];px[2]=d[i+2];D[y*w+x]=cd(px,bgAt(x,y,c2))}
+ const low=[];for(let p=0;p<N;p+=3)if(D[p]<45)low.push(D[p]);const thr=Math.max(22,pct(low,0.95)*1.35);
+ let m=new Uint8Array(N);for(let p=0;p<N;p++)m[p]=D[p]>thr?1:0;
+ m=morph(m,w,h,1,0);m=morph(m,w,h,1,1);m=morph(m,w,h,2,1);m=morph(m,w,h,2,0);
+ const cands=[];const minA=Math.round(0.008*N);
+ {const{lab,out}=comps(m,w,h,minA);out.sort((a,b)=>b.n-a.n);for(const o of out){const c=candQuad(lab,o.id,o.n,w,h);if(c){c.how='colour';cands.push(c)}}
+  const top=out.slice(0,5);for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++){const c=candQuad(lab,new Set([top[i].id,top[j].id]),top[i].n+top[j].n,w,h);if(c){c.how='colour+';cands.push(c)}
+   for(let k=j+1;k<top.length;k++){const c3=candQuad(lab,new Set([top[i].id,top[j].id,top[k].id]),top[i].n+top[j].n+top[k].n,w,h);if(c3){c3.how='colour+';cands.push(c3)}}}}
+ // second opinion: regions enclosed by strong edges
+ const G=new Float32Array(N),a1=[0,0,0],b1=[0,0,0];for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4;a1[0]=d[i-4];a1[1]=d[i-3];a1[2]=d[i-2];b1[0]=d[i+4];b1[1]=d[i+5];b1[2]=d[i+6];const gx=cd(a1,b1);a1[0]=d[i-w*4];a1[1]=d[i-w*4+1];a1[2]=d[i-w*4+2];b1[0]=d[i+w*4];b1[1]=d[i+w*4+1];b1[2]=d[i+w*4+2];G[y*w+x]=Math.max(gx,cd(a1,b1))}
+ const tE=Math.max(26,pct(Array.from(G.filter((v,i)=>i%5===0)),0.5)*4);let E=new Uint8Array(N);for(let p=0;p<N;p++)E[p]=G[p]>tE?1:0;E=morph(E,w,h,1,1);
+ const reach=new Uint8Array(N),st=[];for(let x=0;x<w;x++){for(const y of[0,h-1]){const p=y*w+x;if(!E[p]&&!reach[p]){reach[p]=1;st.push(p)}}}for(let y=0;y<h;y++){for(const x of[0,w-1]){const p=y*w+x;if(!E[p]&&!reach[p]){reach[p]=1;st.push(p)}}}
+ while(st.length){const q=st.pop(),x=q%w;for(const nb of[x>0?q-1:-1,x<w-1?q+1:-1,q-w,q+w]){if(nb<0||nb>=N||reach[nb]||E[nb])continue;reach[nb]=1;st.push(nb)}}
+ const enc=new Uint8Array(N);for(let p=0;p<N;p++)enc[p]=reach[p]?0:1;
+ {const{lab,out}=comps(morph(enc,w,h,1,0),w,h,minA);out.sort((a,b)=>b.n-a.n);for(const o of out.slice(0,8)){const c=candQuad(lab,o.id,o.n,w,h);if(c){c.how='edges';cands.push(c)}}}
+ cands.sort((a,b)=>b.score-a.score);
+ // grow: let the best few absorb nearby mask fragments (chrome borders often break up against grey backgrounds)
+ for(const c0 of cands.slice(0,3)){const cx=(c0.q[0][0]+c0.q[1][0]+c0.q[2][0]+c0.q[3][0])/4,cy=(c0.q[0][1]+c0.q[1][1]+c0.q[2][1]+c0.q[3][1])/4,G=c0.q.map(p=>[cx+(p[0]-cx)*1.15,cy+(p[1]-cy)*1.15]);
+  const gl=[0,1,2,3].map(i=>{const a=G[i],b=G[(i+1)%4],L=dist2(a,b),nx=(b[1]-a[1])/L,ny=-(b[0]-a[0])/L;return[nx,ny,nx*a[0]+ny*a[1]]});
+  const lab2=new Int32Array(N);let n2=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;if(!m[p])continue;const X=x+0.5,Y=y+0.5;if(gl.every(l=>l[0]*X+l[1]*Y-l[2]<=0)){lab2[p]=1;n2++}}
+  const c=candQuad(lab2,1,n2,w,h);if(c){c.how=c0.how+'~';cands.push(c)}}
+ cands.sort((a,b)=>b.score-a.score);
+ // gradient-snapped refinement of the leading candidates
+ const Yl=new Float32Array(N);for(let p=0;p<N;p++)Yl[p]=0.299*d[p*4]+0.587*d[p*4+1]+0.114*d[p*4+2];
+ const gxA=new Float32Array(N),gyA=new Float32Array(N),mag=new Float32Array(N);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const p=y*w+x;
+  const gx=(Yl[p-w+1]+2*Yl[p+1]+Yl[p+w+1])-(Yl[p-w-1]+2*Yl[p-1]+Yl[p+w-1]),gy=(Yl[p+w-1]+2*Yl[p+w]+Yl[p+w+1])-(Yl[p-w-1]+2*Yl[p-w]+Yl[p-w+1]);gxA[p]=gx;gyA[p]=gy;mag[p]=Math.hypot(gx,gy)}
+ const mthr=Math.max(40,3*pct(Array.from(mag.filter((v,i)=>i%7===0)),0.5));const EM=new Uint8Array(N);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++)if(mag[y*w+x]>=mthr){for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)EM[(y+oy)*w+x+ox]=1}
+ const ed={mag,gx:gxA,gy:gyA,thr:mthr,EM};const snapped=[];const seen=[];
+ for(const c0 of cands.slice(0,4)){if(c0.score<0.02)continue;if(seen.some(q=>q.every((p,i)=>dist2(p,c0.q[i])<4)))continue;seen.push(c0.q);const r=snapQuad(c0.q,ed,m,w,h);if(!r)continue;
+  const touch=cutQ(r.q,w,h),fr=polyA(r.q)/(w*h),sizeS=fr<0.01?0:fr>0.9?0.15:clamp(0.35+fr/0.12,0,1);
+  snapped.push({q:r.q,score:r.sc*sizeS*(touch?0.3:1),touch,how:c0.how+'^',sup:r.sup,out:r.out,fill:r.fill,ar:r.ar,fr,rect:1})}
+ const all=cands.concat(snapped).sort((a,b)=>b.score-a.score);let best=all[0];
+ // a card's inner frame is a good rectangle too: prefer a decent quad that encloses the winner
+ for(let it=0;it<3&&best;it++){const Ab=polyA(best.q),enc=all.find(A=>A!==best&&A.score>=0.6*best.score&&polyA(A.q)>1.04*Ab&&polyA(A.q)<=2.4*Ab&&best.q.every(p=>inQuad(A.q,p,1.5)));if(!enc)break;best=enc}
+ if(window.__dbgDet&&snapped.length)cands.splice(1,0,...snapped.slice(0,2));
+ if(window.__dbgDet)window.__dbgDet={m,E,enc,w,h,thr,tE,bg0,cands:[best].concat(cands.filter(c=>c!==best)).filter(Boolean).map(c=>({how:c.how,score:+c.score.toFixed(3),rect:+c.rect.toFixed(2),sup:+c.sup.toFixed(2),out:+c.out.toFixed(3),ar:+c.ar.toFixed(2),fr:+c.fr.toFixed(3),fill:+c.fill.toFixed(2),touch:c.touch,q:c.q.map(p=>p.map(Math.round))}))};
+ const ar=Math.max(W,H)/Math.min(W,H);
+ if(!best||best.score<(best.touch?0.04:0.12))return full();
+ // A photo already cropped to the card (a card-shaped frame, unlike a phone's 4:3) is the card: a small or sideways
+ // shape found inside it is the art box or a text panel.
+ if(!o.noTight&&ar>1.35&&ar<1.49){const e=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),qw=(e(best.q[0],best.q[1])+e(best.q[3],best.q[2]))/2,qh=(e(best.q[1],best.q[2])+e(best.q[0],best.q[3]))/2;
+  if(Math.abs(polyA(best.q))<0.55*w*h||(qw>qh)!==(w>h))return Object.assign(full(),{how:'tight'})}
+ // local background just outside the card
+ const ring=[],q=best.q;for(let s=0;s<4;s++){const a=q[s],b=q[(s+1)%4],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),nx=dy/L,ny=-dx/L;for(let k=0;k<24;k++){const t=0.1+0.8*k/23;for(const o of[0.04,0.06,0.08]){const x=Math.round(a[0]+dx*t+nx*o*L),y=Math.round(a[1]+dy*t+ny*o*L);if(x>=0&&y>=0&&x<w&&y<h){const i=(y*w+x)*4;ring.push([d[i],d[i+1],d[i+2]])}}}}
+ const bg=ring.length>20?medC(ring):bg0;
+ return{full:false,bg,quad:q.map(p=>[p[0]/sc,p[1]/sc]),sc,cut:best.touch,how:best.how,score:best.score};
+}
+function refine(D,W,H,quad,bg){
+ const lines=[],rises=[];let n=0;const c=[0,0,0];
+ for(let s=0;s<4;s++){const a=quad[s],b=quad[(s+1)%4],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len,span=Math.max(8,len*0.025),N=Math.round(span*4);const pts=[];
+  for(let k=0;k<48;k++){const t=0.18+0.64*k/47,px=a[0]+dx*t,py=a[1]+dy*t,prof=new Float32Array(N+1);
+   const cols=[];for(let j=0;j<=N;j++){const o=-span+2*span*j/N;samp(D,W,H,px+nx*o-0.5,py+ny*o-0.5,c);cols.push([c[0],c[1],c[2]])}
+   for(let j=1;j<N;j++)prof[j]=cd(cols[j+1],cols[j-1]);prof[0]=prof[1];prof[N]=prof[N-1];
+   let gmax=0;for(let j=1;j<N;j++)if(prof[j]>gmax)gmax=prof[j];
+   const gn=med(prof.slice(1,Math.max(3,Math.round(N*0.15)))),thrG=Math.max(9,4*gn+4,0.22*gmax);
+   let j=-1;for(let i=2;i<N-1;i++)if(prof[i]>=thrG){j=i;break}if(j<0)continue;
+   while(j<N-2&&prof[j+1]>prof[j])j++;
+   if(cd(cols[Math.max(0,j-6)],cols[Math.min(N,j+6)])<12)continue;
+   const a0=prof[j-1],b0=prof[j],c0=prof[j+1],den=a0-2*b0+c0,off=den<0?clamp(0.5*(a0-c0)/den,-0.5,0.5):0;
+   const o=-span+2*span*(j+off)/N;pts.push([px+nx*o,py+ny*o]);
+   let wl=j,wr=j;while(wl>1&&prof[wl-1]>b0/2)wl--;while(wr<N-1&&prof[wr+1]>b0/2)wr++;rises.push((wr-wl+1)*2*span/N)}
+  const L=pts.length>=10?fitLine(pts,1.0):null;lines.push(L);if(L)n++}
+ const q=quad.map(p=>p.slice());const lt=lines[0],lr=lines[1],lb=lines[2],ll=lines[3];
+ const old=[[3,0],[0,1],[1,2],[2,3]];// corner i = isect(line prev, line i)
+ const diag=dist2(quad[0],quad[2]);
+ // a refined edge that wanders far from the detected one has latched onto texture or shadow: keep the detected edge for that side
+ for(let s=0;s<4;s++){const a=quad[s],b=quad[(s+1)%4],L=lines[s];const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),base={nx:-dy/len,ny:dx/len};base.c=base.nx*a[0]+base.ny*a[1];
+  const drift=L?Math.max(Math.abs(L.nx*a[0]+L.ny*a[1]-L.c),Math.abs(L.nx*b[0]+L.ny*b[1]-L.c)):1e9;if(window.__dbgRef)window.__dbgRef.push([s,+drift.toFixed(1),L&&+L.res.toFixed(2),L&&L.n]);
+  if(!L||(drift>0.01*diag&&!(L.res<0.6&&L.n>=36))){if(L)n--;lines[s]=base}}
+ for(let i=0;i<4;i++){const A=lines[old[i][0]],B=lines[old[i][1]];if(A&&B){const p=isect(A,B);if(p&&dist2(p,quad[i])<0.03*diag)q[i]=p}}
+ return{quad:q,n,rise:rises.length>5?med(rises):null,res:med(lines.filter(Boolean).map(l=>l.res))}
+}
+/* ---------- perspective warp ---------- */
+function solve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const v=M[c][c];if(Math.abs(v)<1e-12)return null;for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c]/v;if(!f)continue;for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}return M.map((r,i)=>r[n]/r[i])}
+function homog(s4,d4){const A=[],B=[];for(let i=0;i<4;i++){const[x,y]=s4[i],[u,v]=d4[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}const h=solve(A,B);if(!h)return null;h.push(1);return h}
+function warp(sd){
+ const D=sd.srcD.data,W=sd.src.width,H=sd.src.height,q0=sd.quad,bg=sd.bg,sideways=(dist2(q0[0],q0[1])+dist2(q0[3],q0[2]))>(dist2(q0[0],q0[3])+dist2(q0[1],q0[2])),q=sideways?[q0[3],q0[0],q0[1],q0[2]]:q0;
+ const wq=(dist2(q[0],q[1])+dist2(q[3],q[2]))/2,hq=(dist2(q[0],q[3])+dist2(q[1],q[2]))/2,portrait=hq>=wq,pa=projAspect(q,W,H),r=pa>1.31&&pa<1.49?1.4:clamp(pa,1.2,1.6);
+ const CW=portrait?900:Math.round(900*r),CH=portrait?Math.round(900*r):900,M=Math.round(0.045*900),OW=CW+2*M,OH=CH+2*M;
+ const h=homog([[M,M],[M+CW,M],[M+CW,M+CH],[M,M+CH]],q);const img=new ImageData(OW,OH),O=img.data,c=[0,0,0];
+ const scale=(portrait?CW/wq:CH/hq),ss=scale<0.7?[[-.25,-.25],[.25,-.25],[-.25,.25],[.25,.25]]:[[0,0]],ns=ss.length;
+ for(let v=0;v<OH;v++)for(let u=0;u<OW;u++){let r0=0,g0=0,b0=0;for(const[du,dv]of ss){const U=u+0.5+du,V=v+0.5+dv,dd=h[6]*U+h[7]*V+h[8],x=(h[0]*U+h[1]*V+h[2])/dd-0.5,y=(h[3]*U+h[4]*V+h[5])/dd-0.5;
+   if(x<0||y<0||x>W-1||y>H-1){r0+=bg[0];g0+=bg[1];b0+=bg[2]}else{samp(D,W,H,x,y,c);r0+=c[0];g0+=c[1];b0+=c[2]}}
+  const i=(v*OW+u)*4;O[i]=r0/ns;O[i+1]=g0/ns;O[i+2]=b0/ns;O[i+3]=255}
+ const wc=mk(OW,OH);wc.getContext('2d').putImageData(img,0,0);
+ const persp=Math.max(Math.abs(dist2(q[0],q[1])-dist2(q[3],q[2]))/wq,Math.abs(dist2(q[0],q[3])-dist2(q[1],q[2]))/hq);
+ return{img,wc,CW,CH,M,OW,OH,scale,wq,hq,persp,portrait}}
+
+/* ---------- analysis of the flattened card ---------- */
+function symCenter(sd){// design-symmetry centering: align the edge-inward line profile of one side with the mirrored other side
+ const{img,CW,CH,M,OW}=sd.w,D=img.data;const px=(x,y)=>((M+y)*OW+M+x)*4;
+ const feats=[(i)=>0.299*D[i]+0.587*D[i+1]+0.114*D[i+2],(i)=>1.5*(D[i]-D[i+1]),(i)=>1.2*(D[i+2]-(D[i]+D[i+1])/2)];
+ const axis=(horiz)=>{const n=horiz?CW:CH,m=horiz?CH:CW,lo=Math.round(0.02*n),hi=Math.round(0.2*n),maxs=Math.round(0.08*n),across=[];for(let k=Math.round(0.25*m);k<0.75*m;k+=2)across.push(k);
+  let best=null;for(const f of feats){const p=new Float32Array(n);for(let a=1;a<n-1;a++){let sum=0;for(const k of across){const i1=horiz?px(a+1,k):px(k,a+1),i0=horiz?px(a-1,k):px(k,a-1);sum+=Math.abs(f(i1)-f(i0))}p[a]=sum/across.length}
+   const q=Array.from(p).reverse(),res=[];for(let sh=-maxs;sh<=maxs;sh++){let sa=0,sb=0,c=0;const A=[],B=[];for(let i=lo;i<hi;i++){const j=i-sh;if(j<Math.round(lo/2)||j>=n/2)continue;A.push(p[i]);B.push(q[j])}
+     const ma=A.reduce((u,v)=>u+v,0)/A.length,mb=B.reduce((u,v)=>u+v,0)/B.length;let xy=0,xx=0,yy=0;for(let t=0;t<A.length;t++){const x=A[t]-ma,y=B[t]-mb;xy+=x*y;xx+=x*x;yy+=y*y}res.push(xx>0&&yy>0?xy/Math.sqrt(xx*yy):0)}
+   let k=0;for(let i=1;i<res.length;i++)if(res[i]>res[k])k=i;let r2=-1;for(let i=0;i<res.length;i++)if(Math.abs(i-k)>Math.max(4,0.006*n)&&res[i]>r2)r2=res[i];
+   let fr=0;if(k>0&&k<res.length-1){const den=res[k-1]-2*res[k]+res[k+1];if(den<0)fr=clamp(0.5*(res[k-1]-res[k+1])/den,-0.5,0.5)}
+   const sh=k-maxs+fr;let bi=-1,bv=-1;for(let i=Math.round(0.03*n);i<=Math.round(0.2*n);i++){const j=Math.round(i-sh);if(j<1||j>=n/2)continue;const v=p[i]+q[j];if(v>bv){bv=v;bi=i}}
+   const cand={sh,r:res[k],r2,gap:res[k]-r2,L:bi,R:bi-sh};if(bi>0&&(!best||cand.gap>best.gap))best=cand}
+  return best};
+ const x=axis(true),y=axis(false);if(x)x.rel=x.r>=0.7&&x.gap>=0.12&&x.R>0;if(y)y.rel=y.r>=0.8&&y.gap>=0.2&&y.R>0;return{x,y}}
+function analyze(sd){
+ const{img,CW,CH,M,OW,OH}=sd.w,D=img.data,bg=sd.bg,U=Math.min(CW,CH)/100,c=[0,0,0];
+ const P=(x,y)=>{x=x<0?0:x>=OW?OW-1:x|0;y=y<0?0:y>=OH?OH-1:y|0;const i=(y*OW+x)*4;c[0]=D[i];c[1]=D[i+1];c[2]=D[i+2];return c};
+ const len=s=>s%2===0?CW:CH;
+ const at=(s,t,d)=>s===0?P(M+t,M+d):s===1?P(M+CW-1-d,M+t):s===2?P(M+t,M+CH-1-d):P(M+d,M+t);
+ const sideRef=[],all=[];
+ for(let s=0;s<4;s++){const arr=[],L=len(s);for(let k=0;k<60;k++){const t=Math.round(L*(0.2+0.6*k/59));for(const dd of[0.8,1.2,1.6]){at(s,t,Math.round(dd*U));arr.push([c[0],c[1],c[2]])}}
+  const m=medC(arr);sideRef.push({m,noise:pct(arr.map(a=>cd(a,m)),0.8)});all.push(...arr)}
+ const ref=medC(all);for(const r of sideRef)r.good=cd(r.m,ref)<30&&r.noise<25;const gNoise=med(sideRef.filter(r=>r.good).map(r=>r.noise))||12;for(const r of sideRef){r.use=r.good?r.m:ref;if(!r.good)r.noise=gNoise}
+ const refL=lum(ref[0],ref[1],ref[2]),refS=sat(ref[0],ref[1],ref[2]),C=sd.full?0:cd(ref,bg);
+ // inner frame per side
+ const inner=[];
+ for(let s=0;s<4;s++){const L=len(s),Dmax=Math.round((s%2===0?CH:CW)*0.3),r=sideRef[s].use,T=Math.max(26,sideRef[s].noise*2.5+10),d0=Math.max(1,Math.round(0.4*U)),N=48,ds=[];
+  for(let k=0;k<N;k++){const t=Math.round(L*(0.12+0.76*k/(N-1))),pv=new Float32Array(Dmax);
+   for(let d=0;d<Dmax;d++){let a=0;for(const o of[-1,0,1]){at(s,t+o,d);a+=cd(c,r)}pv[d]=a/3}
+   let f0=-1;for(let d=d0;d<Dmax-3;d++)if(pv[d]>T&&pv[d+1]>T&&pv[d+2]>T){f0=d;break}
+   if(f0<0)continue;
+   const base=Math.min(pv[d0],pv[d0+1],pv[d0+2]),vin=Math.max(pv[f0],pv[f0+1],pv[f0+2],pv[f0+3]||0),mid=(base+vin)/2;
+   let j=f0;while(j>d0&&pv[j-1]>mid)j--;const lo=pv[j-1]??base,hi=pv[j],fr=hi>lo?clamp((mid-lo)/(hi-lo),0,1):0.5;ds.push(j-0.5+fr)}
+  const mdv=med(ds),mad=med(ds.map(v=>Math.abs(v-mdv))),found=ds.length/N;
+  inner.push({d:ds.length?mdv:5*U,mad,n:ds.length,found,ok:found>=0.35&&mad<2.5*U&&ds.length>0,auto:true})}
+ // ornate / full-bleed designs: a plain border scan that lands on the very edge or scatters is not a border
+ const sym=symCenter(sd),plaus=(a,b)=>inner[a].ok&&inner[b].ok&&Math.min(inner[a].d,inner[b].d)>=1.2*U&&Math.max(inner[a].mad,inner[b].mad)<1.5*U;
+ const axisFix=(a,b,o)=>{if(plaus(a,b))return'border';if(o&&o.rel){const sig=1.5+12*(1-o.r);inner[a]={d:o.L,mad:0,n:48,found:1,ok:true,auto:true,mode:'design',sig};inner[b]={d:o.R,mad:0,n:48,found:1,ok:true,auto:true,mode:'design',sig};return'design'}
+  for(const k of[a,b]){inner[k].ok=false;inner[k].mode='none'}if(o&&o.L>0&&o.R>0){inner[a].d=o.L;inner[b].d=o.R}else{inner[a].d=inner[b].d=5*U}return'none'};
+ const cmode={lr:axisFix(3,1,sym.x),tb:axisFix(0,2,sym.y)};
+ if(sd.cut&&!sd.manualQuad){for(const k of[0,1,2,3]){inner[k].ok=false;inner[k].mode='none'}cmode.lr=cmode.tb='cut'}
+ // corners & edges, judged against the local card colour and local background at each spot
+ const wfOK=!(refL>185&&refS<0.2),silOK=C>=35;
+ const bstrip=[];for(let s2=0;s2<4;s2++){const L=len(s2);for(let k=0;k<40;k++){at(s2,Math.round(L*(0.2+0.6*k/39)),Math.round(1.2*U));bstrip.push(lum(c[0],c[1],c[2]))}}
+ const shiny=refL<140&&(sideRef.filter(r=>!r.good).length>=2||pct(bstrip,0.9)-pct(bstrip,0.1)>60);
+ const memF=(cardC,bgC)=>{const Cl=cd(cardC,bgC);return o=>Cl<1?1:clamp((cd(o,bgC)-0.3*Cl)/(0.4*Cl),0,1)};
+ const isW=o=>{const l=lum(o[0],o[1],o[2]),s=sat(o[0],o[1],o[2]);return l>Math.max(160,refL+30)&&s<Math.min(0.25,refS*0.6+0.06)};
+ const z=Math.round(7.5*U),band=Math.max(3,Math.round(0.8*U)),tri=Math.round(0.6*z),corners=[],out=Math.round(Math.min(M*0.7,2.5*U));
+ // per side: local colours, separability, whitening profile along the side
+ const sideInfo=[];for(let s2=0;s2<4;s2++){const L=len(s2),cardA=[],bgA=[];for(let k=0;k<50;k++){const t=Math.round(L*(0.1+0.8*k/49));for(const d of[band+1,band+3,2*band]){at(s2,t,d);cardA.push([c[0],c[1],c[2]])}for(const d of[-out,-Math.round(out*0.7),-Math.max(3,Math.round(out*0.4))]){at(s2,t,d);bgA.push([c[0],c[1],c[2]])}}
+  const cardC=medC(cardA),bgC=medC(bgA),Cs=cd(cardC,bgC);sideInfo.push({cardC,bgC,Cs,mem:memF(cardC,bgC)})}
+ for(let k=0;k<4;k++){const rt=k===1||k===2,bt=k>=2,sa=bt?2:0,sb=rt?1:3;// adjacent sides
+  const cardC=medC([sideInfo[sa].cardC,sideInfo[sb].cardC]),bgC=medC([sideInfo[sa].bgC,sideInfo[sb].bgC]),Ck=cd(cardC,bgC),mem=memF(cardC,bgC);let fill=0,area=0,wh=0,bn=0;
+  // locate the corner from the edges right beside it (lens curvature moves corners off the global outline)
+  const PX=(i,j)=>P(rt?M+CW-1-i:M+i,bt?M+CH-1-j:M+j),i0=-Math.round(M*0.8),firstIn=(fixed,vert)=>{let prev=0;for(let v=i0;v<z;v++){vert?PX(v,fixed):PX(fixed,v);const m=mem(c);if(m>=0.5){return v-1+(0.5-prev)/Math.max(1e-3,m-prev)}prev=m}return null};
+  const vp=[],hp=[];for(let q=Math.round(0.8*z);q<=Math.round(1.6*z);q+=2){const a1=firstIn(q,true);if(a1!=null)vp.push([a1,q]);const b1=firstIn(q,false);if(b1!=null)hp.push([q,b1])}
+  let oi=0,oj=0;const lv=vp.length>=12?fitLine(vp,1):null,lh=hp.length>=12?fitLine(hp,1):null;if(lv&&lh&&lv.res<1.2&&lh.res<1.2&&lv.n>=0.7*vp.length&&lh.n>=0.7*hp.length){const X=isect(lv,lh);if(X&&Math.abs(X[0])<0.3*M&&Math.abs(X[1])<0.3*M){oi=X[0];oj=X[1]}}
+  for(let j=0;j<z;j++)for(let i=0;i<z;i++){PX(i+oi,j+oj);const m=mem(c);
+   if(i>=2&&j>=2&&i+j<tri){area++;fill+=m}
+   if(Math.min(i,j)<band){bn+=m;if(m>0.8&&isW(c))wh++}}
+  corners.push({loss:1-fill/area,wf:bn>0?wh/bn:0,Ck,sa,sb,oi,oj})}
+ // edges: defects relative to a smooth running baseline (phone lenses bend straight edges slightly)
+ const edges=[];
+ for(let s2=0;s2<4;s2++){const L=len(s2),mem=sideInfo[s2].mem;const def=[],wseg=[];let wh=0,bn=0,sw=0,sb=0,cnt=0;
+  for(let t=z;t<L-z;t+=2){let e=0,w1=0,b1=0;for(let d=-out;d<band+2;d++){at(s2,t,d);const m=mem(c);if(d>=0){e+=1-m;if(d<band){b1+=m;if(m>0.8&&isW(c))w1++}}else e-=m}def.push(e);sw+=w1;sb+=b1;if(++cnt%8===0){wseg.push(sb>0?sw/sb:0);sw=sb=0}}
+  const n=def.length,win=Math.max(7,Math.round(n*0.12)),base=def.map((v,i)=>med(def.slice(Math.max(0,i-win),Math.min(n,i+win+1)))),rel=def.map((v,i)=>v-base[i]),lim=Math.max(1.5,0.18*U);let chips=0,mx=0;
+  // a real chip exposes background; on a textured background (cloth, mat) a smooth dark patch is printed design, not missing card
+  const tex=(t,d0,d1)=>{const v=[];for(let d=d0;d<=d1;d++)for(let o=-2;o<=2;o++){at(s2,t+o,d);v.push(lum(c[0],c[1],c[2]))}const m=v.reduce((a,b)=>a+b,0)/v.length;return Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)};
+  const bgT=med([0.2,0.4,0.6,0.8].map(f=>tex(Math.round(L*f),-out,-Math.round(out/2))));
+  let nRej=0;if(bgT>=6)for(let i=0;i<n;i++){if(rel[i]>0.7*lim){const tx=tex(z+2*i,1,Math.max(2,band));if(tx<0.6*bgT||tx>1.7*bgT){rel[i]=0;nRej++}}}if(window.__dbgE)window.__dbgE.push({s2,bgT:+bgT.toFixed(1),nRej,top:rel.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(([v,i])=>[+v.toFixed(1),+((z+2*i)/L).toFixed(2),+tex(z+2*i,1,Math.max(2,band)).toFixed(1)])});
+  let mxAt=0;for(let i=0;i<n;i++){if(rel[i]>lim)chips++;if(i>0&&i<n-1){const a=(rel[i-1]+rel[i]+rel[i+1])/3;if(a>mx){mx=a;mxAt=(z+2*i)/L}}}
+  // whitening: only the spotty part counts; an even bright line along the whole edge is lighting or the card's cut side
+  const wmed=wseg.length?med(wseg):0,wloc=wseg.length?Math.max(0,pct(wseg,0.85)-wmed):0;
+  edges.push({wf:wloc,wfRaw:wmed,chip:chips/Math.max(1,n),depth:mx/U,mxAt,Cs:sideInfo[s2].Cs,wseg})}
+ const shk=shiny?1.6:1;
+ const riseW=sd.rise!=null?sd.rise*sd.w.scale:2,minCs=Math.min(...sideInfo.map(x=>x.Cs)),pp=sd.w.persp||0;
+ const rw=clamp(minCs>=80?1:minCs<=30?0.3:0.3+0.7*(minCs-30)/50,0,1)*(shiny?0.45:1)*(riseW<=2.5?1:riseW>=6?0.5:1-0.5*(riseW-2.5)/3.5)*(pp<=0.06?1:pp>=0.25?0.6:1-0.4*(pp-0.06)/0.19)*(sd.cut?0.5:1)*(sd.full?0.4:1);
+ for(const e of edges){const okS=silOK&&e.Cs>=35;e.sW=wfOK?sev(e.wf/(shiny?1.8:1),[[0.008,0],[0.03,0.5],[0.08,1],[0.2,2],[0.4,3]]):0;e.sC=okS?sev(e.chip/shk,[[0.01,0],[0.03,0.7],[0.08,1.5],[0.2,2.5]]):0;e.sD=okS?sev(e.depth/shk,[[0.18,0],[0.3,0.6],[0.6,1.2],[1.2,2],[2.5,3]]):0;e.sev=Math.max(e.sW,e.sC,e.sD)}
+ const mL=med(corners.map(o=>o.loss));
+ for(const o of corners){o.rel=Math.max(0,o.loss-mL);const wb=Math.max(edges[o.sa].wfRaw,edges[o.sb].wfRaw),wexc=Math.max(0,o.wf-wb*1.2);o.wfx=wexc;
+  const sW=wfOK?sev(wexc/(shiny?1.8:1),[[0.012,0],[0.04,0.5],[0.1,1],[0.25,2],[0.45,3]]):0,sL=silOK&&o.Ck>=35?sev(o.rel/shk,[[0.025,0],[0.05,0.6],[0.09,1.2],[0.16,2],[0.3,3]]):0;o.sW=sW;o.sL=sL;o.sev=Math.max(sW,sL)+0.25*Math.min(sW,sL)}
+ // glare and detail
+ let gl=0,gn=0,ls=0,ls2=0,ln=0;const xa=M+Math.round(CW*0.08),xb=M+CW-Math.round(CW*0.08),ya=M+Math.round(CH*0.08),yb=M+CH-Math.round(CH*0.08);
+ const Lm=(x,y)=>{const i=(y*OW+x)*4;return lum(D[i],D[i+1],D[i+2])};
+ for(let y=ya;y<yb;y+=2)for(let x=xa;x<xb;x+=2){const i=(y*OW+x)*4;gn++;if(Math.min(D[i],D[i+1],D[i+2])>=250)gl++;const lp=4*Lm(x,y)-Lm(x-1,y)-Lm(x+1,y)-Lm(x,y-1)-Lm(x,y+1);ls+=lp;ls2+=lp*lp;ln++}
+ const lapSD=Math.sqrt(Math.max(0,ls2/ln-(ls/ln)**2));
+ return{cmode,sym,sideRef,shiny,rw,inner,corners,edges,ref,refL,refS,C,wfOK,silOK,glare:gl/gn,lapSD,U,z}}
+
+function quality(sd){
+ const px=Math.min(sd.w.wq,sd.w.hq),an=sd.an;
+ const qRes=px>=1300?1:px<=300?0.15:0.15+0.85*(px-300)/1000;
+ const rise=sd.rise!=null?sd.rise*sd.w.scale:null;
+ const qE=rise==null?null:rise<=2.2?1:rise>=8?0.2:1-0.8*(rise-2.2)/5.8;
+ const qL=an.lapSD>=10?1:an.lapSD<=2.5?0.3:0.3+0.7*(an.lapSD-2.5)/7.5;
+ const qSharp=qE==null?qL:0.65*qE+0.35*qL;
+ const qGlare=an.glare<=0.003?1:an.glare>=0.04?0.3:1-0.7*(an.glare-0.003)/0.037;
+ const p=sd.w.persp,qPersp=p<=0.02?1:p>=0.15?0.5:1-0.5*(p-0.02)/0.13;
+ const qCon=sd.full?0.45:an.C>=60?1:an.C<=15?0.35:0.35+0.65*(an.C-15)/45;
+ const qDet=sd.manualQuad?1:sd.full?0.55:sd.cut?0.3:0.55+0.45*(sd.refN||0)/4;
+ const parts=[['Resolution',qRes,Math.round(px)+' px across'],['Sharpness',qSharp,rise!=null?(rise<=2.5?'Crisp edges':rise<=5?'Slightly soft':'Blurry'):'Estimated from detail'],['Glare',qGlare,(an.glare*100).toFixed(1)+'% blown out'],['Straight on',qPersp,p<=0.03?'Square to the camera':'Shot at an angle'],['Background',qCon,sd.full?'Card edge not found':an.C>=60?'Good contrast':'Low contrast'],['Edge detection',qDet,sd.manualQuad?'Set by you':sd.full?'Using whole photo':sd.cut?'Card runs off the photo':(sd.refN||0)+' of 4 edges locked']];
+ const wts=[.22,.24,.16,.12,.12,.14];let lg=0;parts.forEach((x,i)=>lg+=wts[i]*Math.log(Math.max(0.05,x[1])));
+ return{score:Math.exp(lg),parts}}
+
+function holderPass(src,det,o){
+ if(det.full)return det;const q=det.quad,xs=q.map(p=>p[0]),ys=q.map(p=>p[1]);let X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys);
+ const iw=(X1-X0)*0.015,ih=(Y1-Y0)*0.015;X0=Math.max(0,Math.round(X0+iw));X1=Math.min(src.width,Math.round(X1-iw));Y0=Math.max(0,Math.round(Y0+ih));Y1=Math.min(src.height,Math.round(Y1-ih));
+ const cw=X1-X0,ch=Y1-Y0;if(cw<60||ch<60)return det;const crop=mk(cw,ch);cx2(crop).drawImage(src,X0,Y0,cw,ch,0,0,cw,ch);
+ const inn=detect(crop,{noTight:true,edgeBg:true});if(inn.full||inn.cut||(inn.score||0)<0.4)return det;
+ const e=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),Q=inn.quad,qw=(e(Q[0],Q[1])+e(Q[3],Q[2]))/2,qh=(e(Q[1],Q[2])+e(Q[0],Q[3]))/2,ow=(e(q[0],q[1])+e(q[3],q[2]))/2,oh=(e(q[1],q[2])+e(q[0],q[3]))/2;
+ const wr=Math.min(qw,qh)/Math.min(ow,oh),hr=Math.max(qw,qh)/Math.max(ow,oh),same=(qh>qw)===(oh>ow);
+ const pi=projAspect(Q,cw,ch),po=projAspect(q,src.width,src.height),CARD=88/63;
+ // a toploader, one-touch or card saver leaves a wide gap round the card; a card's own printed border is thinner than this
+ // (a snug toploader can come close to a card's border width, so there the band also has to be colourless plastic:
+ // a printed border is coloured, or else it is silver and thinner still)
+ let ok=same&&wr>=0.6&&hr>=0.6&&pi>1.3&&pi<1.5&&Math.abs(pi-CARD)<0.08&&wr<=0.92&&hr<=0.93,band=null;
+ if(ok&&(wr>0.85||hr>0.86)){const g=cx2(crop).getImageData(0,0,cw,ch).data,b0=Math.round(0.03*Math.min(cw,ch)),sats=[];
+  for(let y=b0;y<ch-b0;y+=2)for(let x=b0;x<cw-b0;x+=2){if(inQuad(Q,[x,y],2))continue;const i=(y*cw+x)*4;sats.push(Math.max(g[i],g[i+1],g[i+2])-Math.min(g[i],g[i+1],g[i+2]))}
+  sats.sort((a,b)=>a-b);band=sats.length?sats[sats.length>>1]:999;ok=band<28}
+ if(window.__dbgHolder)window.__dbgHolder.push({wr:+wr.toFixed(2),hr:+hr.toFixed(2),pi:+pi.toFixed(3),po:+po.toFixed(3),same,score:+inn.score.toFixed(2),band,ok});
+ if(!ok)return det;
+ return{...inn,quad:Q.map(p=>[p[0]+X0,p[1]+Y0]),holder:true}}
+function build(which,src,o={}){
+ const sd={which,src,srcD:cx2(src).getImageData(0,0,src.width,src.height),manualQuad:false};
+ const det=holderPass(src,detect(src,o),o);sd.full=det.full;sd.bg=det.bg;sd.cut=!!det.cut;sd.how=det.how||'';sd.holder=!!det.holder;let quad=det.quad;sd.refN=0;
+ if(!det.full){const rf=refine(sd.srcD.data,src.width,src.height,quad,det.bg);quad=rf.quad;sd.rise=rf.rise;sd.refN=rf.n}
+ sd.autoQuad=quad.map(p=>p.slice());sd.quad=quad;return finish(sd)}
+function finish(sd){sd.w=warp(sd);sd.wc=sd.w.wc;sd.an=analyze(sd);sd.inner=sd.an.inner.map(x=>({...x}));sd.q=quality(sd);return sd}
+function rewarp(sd,quad){sd.quad=quad.map(p=>p.slice());sd.manualQuad=true;return finish(sd)}
+
+/* ---------- grade model ---------- */
+function pass(g,w,which){if(g===1)return 1;let t=CEN[g];if(g===10&&which==='front'&&+S.std===60)t=[60,62,75,77];const a=which==='front'?t[0]:t[2],b=which==='front'?t[1]:t[3],mid=(a+b)/2,k=Math.max(0.35,(b-a)/4);return 1/(1+Math.exp((w-mid)/k))}
+function centering(sd){const I=sd.inner,U=sd.an.U,rise=sd.rise!=null?sd.rise*sd.w.scale:1.5;
+ const sg=x=>!x.auto?1.2:x.sig!=null?x.sig:Math.sqrt((1.25*x.mad/Math.sqrt(Math.max(1,x.n)))**2+0.6**2+(rise*0.25)**2);
+ const L=I[3].d,R=I[1].d,T=I[0].d,B=I[2].d,sok=x=>x.ok||!x.auto,okLR=sok(I[1])&&sok(I[3]),okTB=sok(I[0])&&sok(I[2]),ok=okLR&&okTB;
+ const lrM=100*Math.max(L,R)/(L+R),tbM=100*Math.max(T,B)/(T+B);
+ const sLRm=100*Math.hypot(R*sg(I[3]),L*sg(I[1]))/(L+R)**2+0.5,sTBm=100*Math.hypot(B*sg(I[0]),T*sg(I[2]))/(T+B)**2+0.5;
+ // an axis we could not measure falls back to a typical-card prior (wide), so it neither helps nor sinks the grade
+ const lr=okLR?lrM:54,tb=okTB?tbM:54,sLR=okLR?sLRm:5,sTB=okTB?sTBm:5;
+ const design=(a,b)=>I[a].auto&&I[b].auto&&I[a].mode==='design';
+ return{L,R,T,B,lr,tb,sLR,sTB,ok,okLR,okTB,dLR:design(3,1),dTB:design(0,2),lrSide:L>=R?'left':'right',tbSide:T>=B?'top':'bottom',manual:I.some(x=>!x.auto)}}
+const FRONT_UNK={1:1,1.5:1,2:1,3:1,4:.995,5:.99,6:.98,7:.96,8:.92,9:.82,10:.5};
+const BACK_UNK={1:1,1.5:1,2:1,3:1,4:1,5:1,6:1,7:1,8:1,9:.995,10:.92};
+function centerS(sd,which){const c=centering(sd);if(!c.okLR&&!c.okTB)return which==='front'?FRONT_UNK:BACK_UNK;
+ const R=rng(42),o={};for(const g of GR)o[g]=0;const n=500;
+ for(let i=0;i<n;i++){const u1=R()||1e-9,u2=R(),z1=Math.sqrt(-2*Math.log(u1))*Math.cos(6.2832*u2),z2=Math.sqrt(-2*Math.log(u1))*Math.sin(6.2832*u2);
+  const a=clamp(c.lr+z1*c.sLR,50,100),b=clamp(c.tb+z2*c.sTB,50,100);for(const g of GR)o[g]+=pass(g,a,which)*pass(g,b,which)}
+ for(const g of GR)o[g]/=n;return o}
+function normS(mu,sd){const o={};for(const g of GR)o[g]=g===1?1:1-Phi((THR[g]-mu)/sd);return o}
+function fuse(a,b){if(!a)return b;if(!b)return a;const wa=1/a[1]**2,wb=1/b[1]**2;return[(a[0]*wa+b[0]*wb)/(wa+wb),Math.sqrt(1/(wa+wb))]}
+function qAvg(){const f=S.front&&S.front.q.score,b=S.back&&S.back.q.score;if(f&&b)return 0.65*f+0.35*b;return f||b||0.5}
+function evidence(kind){const sides=[S.front,S.back].filter(Boolean);if(!sides.length)return null;const all=[];let wOK=0,sOK=0,rws=0;
+ for(const sd of sides){const rw=sd.an.rw!=null?sd.an.rw:1;rws+=rw;for(const x of sd.an[kind])all.push(x.sev*rw);if(sd.an.wfOK)wOK++;if(sd.an.silOK)sOK++}
+ const rwA=rws/sides.length,sMax=Math.max(...all),nAff=all.filter(v=>v>=0.75).length;
+ const tab=kind==='corners'?[[0,10.3],[0.5,9.2],[1,8.1],[2,6.2],[3,4.3],[4,2.6]]:[[0,10.3],[0.5,9.1],[1,7.8],[2,5.8],[3,4.2],[4,2.6]];
+ let mu=sev(sMax,tab);if(kind==='corners'){if(nAff>=3)mu-=0.7;else if(nAff===2)mu-=0.2}else if(nAff>=3)mu-=0.4;
+ let sd=(wOK&&sOK)?1.0:(wOK||sOK)?1.5:2.6;sd*=1+(1-qAvg())*0.8;sd*=1+(1-rwA)*1.3;if(!S.back)sd*=1.15;return[mu,sd]}
+function aiEv(x){if(!x||typeof x.grade!=='number')return null;const c=clamp(typeof x.confidence==='number'?x.confidence:0.5,0,1);return[clamp(x.grade,1,10)+0.3,0.7+(1-c)*1.3]}
+function factors(){
+ const pr=PRIOR[S.history],F=[],loupe=S.checks.has('loupe'),clean=loupe?[10.2,1.15]:null;
+ if(S.front)F.push({k:'cf',l:'Front centering',S:centerS(S.front,'front')});
+ F.push({k:'cb',l:'Back centering',S:S.back?centerS(S.back,'back'):BACK_UNK});
+ const mix=(ev,ai)=>fuse(fuse(fuse(pr,ev),clean),aiEv(ai));
+ const co=mix(evidence('corners'),S.ai&&S.ai.corners),ed=mix(evidence('edges'),S.ai&&S.ai.edges),su=mix(null,S.ai&&S.ai.surface);
+ F.push({k:'co',l:'Corners',S:normS(co[0],co[1])},{k:'ed',l:'Edges',S:normS(ed[0],ed[1])},{k:'su',l:'Surface',S:normS(su[0],su[1])});
+ for(const c of CHECKS)if(c.f&&S.checks.has(c.id))F.push({k:c.id,l:c.t,f:c.f,chk:true,S:normS(c.mu,c.sd)});
+ let u10=loupe?0.9:0.82,u9=loupe?0.98:0.96;if(!S.back){u10*=0.93;u9*=0.985}if(S.ai)u10=Math.min(0.95,u10+0.03);
+ const un={};for(const g of GR)un[g]=g===10?u10:g===9?u9:g===8?0.995:1;F.push({k:'un',l:'Flaws photos can\'t show',S:un});
+ return F}
+function combine(F){const St={};for(const g of GR){let p=1;for(const f of F)p*=f.S[g]??1;St[g]=p}for(let i=GR.length-2;i>=0;i--)St[GR[i]]=Math.max(St[GR[i]],St[GR[i+1]]);St[1]=1;return St}
+function probs(St){const P={};GR.forEach((g,i)=>{P[g]=Math.max(0,St[g]-(i<GR.length-1?St[GR[i+1]]:0))});return P}
+const pick=(St,th)=>{let r=1;for(const g of GR)if(St[g]>=th-1e-9)r=g;return r};
+function result(){const F=factors(),St=combine(F),P=probs(St),lo=pick(St,.85),mid=pick(St,.5),hi=pick(St,.15),mi=GR.indexOf(mid);
+ const conc=P[mid]+0.5*((P[GR[mi-1]]||0)+(P[GR[mi+1]]||0)),q=qAvg();
+ const cov=0.4+(S.back?0.2:0)+(S.checks.size?0.2:0)+(S.ai?0.2:0);
+ const conf=clamp(0.45*q+0.35*clamp((conc-0.35)/0.5,0,1)+0.2*cov,0,1);
+ const noC=combine(F.filter(f=>f.k!=='cf'&&f.k!=='cb')),midNoC=pick(noC,.5);
+ return{F,St,P,lo,mid,hi,conf,q,cov,midNoC}}
+
+/* ---------- sample card (generated) ---------- */
+function rr(k,x,y,w,h,r){k.beginPath();k.moveTo(x+r,y);k.arcTo(x+w,y,x+w,y+h,r);k.arcTo(x+w,y+h,x,y+h,r);k.arcTo(x,y+h,x,y,r);k.arcTo(x,y,x+w,y,r);k.closePath()}
+function genSample(face,o={}){
+ const R=rng(o.seed??(face==='front'?7:11)),PW=o.pw||1500,PH=o.ph||2000,cw=o.cw||1000,ch=Math.round(cw*1.397);
+ const ph=mk(PW,PH),g=cx2(ph),gr=g.createLinearGradient(0,0,PW,PH);gr.addColorStop(0,o.bg0||'#30343c');gr.addColorStop(1,o.bg1||'#1a1d22');g.fillStyle=gr;g.fillRect(0,0,PW,PH);
+ const c=mk(cw,ch),k=cx2(c);k.save();rr(k,0,0,cw,ch,o.rad??28);k.clip();k.fillStyle=o.border||'#1f4fae';k.fillRect(0,0,cw,ch);
+ const tw=o.bw??(cw*0.1),lr=o.lr??(face==='front'?58:66),tb=o.tb??(face==='front'?53:50),L=tw*lr/100,Rr=tw-L,T=tw*tb/100,B=tw-T,ix=L,iy=T,iw=cw-L-Rr,ih=ch-T-B;
+ if(face==='front'){k.fillStyle='#f4f1e8';k.fillRect(ix,iy,iw,ih);const ax=ix+cw*0.008,ay=iy+cw*0.008,aw=iw-cw*0.016,ah=ih-cw*0.016;
+  const sky=k.createLinearGradient(0,ay,0,ay+ah*0.7);sky.addColorStop(0,'#f29b57');sky.addColorStop(1,'#f5d58e');k.fillStyle=sky;k.fillRect(ax,ay,aw,ah);
+  k.fillStyle='#fff4c9';k.beginPath();k.arc(ax+aw*0.68,ay+ah*0.33,aw*0.13,0,7);k.fill();
+  k.fillStyle='#8a4f6e';k.beginPath();k.moveTo(ax,ay+ah*0.62);k.lineTo(ax+aw*0.3,ay+ah*0.4);k.lineTo(ax+aw*0.55,ay+ah*0.58);k.lineTo(ax+aw*0.78,ay+ah*0.36);k.lineTo(ax+aw,ay+ah*0.55);k.lineTo(ax+aw,ay+ah);k.lineTo(ax,ay+ah);k.fill();
+  k.fillStyle='#43294f';k.beginPath();k.moveTo(ax,ay+ah*0.8);k.lineTo(ax+aw*0.42,ay+ah*0.6);k.lineTo(ax+aw,ay+ah*0.82);k.lineTo(ax+aw,ay+ah);k.lineTo(ax,ay+ah);k.fill();
+  k.fillStyle='#16213b';k.fillRect(ax,ay+ah*0.88,aw,ah*0.12);k.fillStyle='#ffffff';k.font=`700 ${Math.round(aw*0.07)}px sans-serif`;k.fillText('SAMPLE CARD',ax+aw*0.06,ay+ah*0.965)}
+ else{k.fillStyle='#e7eaee';k.fillRect(ix,iy,iw,ih);k.fillStyle='#16213b';k.fillRect(ix,iy,iw,ih*0.12);k.fillStyle='#fff';k.font=`700 ${Math.round(iw*0.07)}px sans-serif`;k.fillText('SAMPLE CARD',ix+iw*0.06,iy+ih*0.08);
+  k.fillStyle='#a0a8b5';for(let i=0;i<14;i++)k.fillRect(ix+iw*0.06,iy+ih*(0.2+i*0.055),iw*(0.45+0.45*R()),ih*0.016)}
+ const speck=(n,fn)=>{k.fillStyle='#efefea';for(let i=0;i<n;i++){const[x,y]=fn(),s=1+R()*2.5;k.fillRect(x,y,s,s)}};
+ if(o.defects!==false){if(face==='front')speck(70,()=>R()<0.5?[cw-70+R()*62,R()*5]:[cw-1-R()*5,8+R()*62]);else{speck(40,()=>R()<0.5?[R()*60,ch-1-R()*5]:[R()*5,ch-70+R()*60]);speck(30,()=>[R()*3,ch*0.25+R()*ch*0.4])}}
+ k.restore();
+ if(o.defects!==false&&face==='front'){k.globalCompositeOperation='destination-out';k.beginPath();k.arc(cw*0.62,ch+1,cw*0.006,0,7);k.fill();k.globalCompositeOperation='source-over'}
+ g.save();g.translate(PW/2+(o.dx||0),PH/2+(o.dy||0));g.rotate((o.rot??-2.2)*Math.PI/180);g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=28;g.shadowOffsetY=10;if(o.blur!==0)g.filter=`blur(${o.blur||0.6}px)`;g.drawImage(c,-cw/2,-ch/2);g.restore();
+ const gl=g.createRadialGradient(PW*0.6,PH*0.38,10,PW*0.6,PH*0.38,PW*0.35);gl.addColorStop(0,'rgba(255,255,255,0.08)');gl.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gl;g.fillRect(0,0,PW,PH);
+ const id=g.getImageData(0,0,PW,PH),d=id.data;for(let i=0;i<d.length;i+=4){const n=(R()-0.5)*9;d[i]+=n;d[i+1]+=n;d[i+2]+=n}g.putImageData(id,0,0);
+ return ph}
+
+/* ---------- UI ---------- */
+const cv=$('#cv'),stage=$('#stage');let view=null,drag=null;
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+function col(v){probe.style.color=`var(${v})`;return getComputedStyle(probe).color}
+const sevCls=s=>s<0.3?'t-good':s<0.9?'t-warn':'t-bad';
+const sevTxt=s=>s<0.3?'Clean':s<0.9?'Minor':s<1.7?'Wear':'Heavy wear';
+function toast(msg){const t=$('#toast');t.textContent=msg||'';t.hidden=!msg}
+function busy(on){$('#busy').hidden=!on}
+function setMode(m){S.mode=m;$('#bGuides').classList.toggle('on',m==='guides');$('#bGuides').setAttribute('aria-pressed',m==='guides');$('#bEdges').classList.toggle('on',m==='edges');$('#bEdges').setAttribute('aria-pressed',m==='edges');
+ $('#bEdges').textContent=m==='edges'?'Apply card edges':'Adjust card edges';stage.classList.toggle('grab',m!=='view');
+ $('#hint').textContent=m==='edges'?'Drag the four round handles onto the card\'s corners, then press Apply card edges.':m==='guides'?'Drag a dashed line onto the edge of the print. Measurements update as you move it.':'Dashed lines mark the inner frame used for centering. If one is off, move it onto the edge of the print.';sizeStage();draw()}
+function sizeStage(){const sd=S[S.side];let w=5,h=7;if(sd){if(S.mode==='edges'){w=sd.src.width;h=sd.src.height}else{w=sd.w.OW;h=sd.w.OH}}stage.style.aspectRatio=`${w} / ${h}`;stage.style.width=`min(100%, calc(72vh * ${(w/h).toFixed(4)}))`}
+function draw(){
+ const W=stage.clientWidth,H=stage.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(W*dpr));cv.height=Math.max(1,Math.round(H*dpr));
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);const sd=S[S.side];
+ $('#drop').hidden=!!sd;if(!sd){view=null;return}
+ const acc=col('--acc'),warn=col('--warn'),good=col('--good'),bad=col('--bad');
+ if(S.mode==='edges'){const k=Math.min(W/sd.src.width,H/sd.src.height),ox=(W-sd.src.width*k)/2,oy=(H-sd.src.height*k)/2;view={k,ox,oy,edges:true};
+  g.drawImage(sd.src,ox,oy,sd.src.width*k,sd.src.height*k);g.lineWidth=2;g.strokeStyle=acc;g.beginPath();sd.quad.forEach((p,i)=>{const x=ox+p[0]*k,y=oy+p[1]*k;i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();g.stroke();
+  for(const p of sd.quad){g.beginPath();g.arc(ox+p[0]*k,oy+p[1]*k,11,0,7);g.fillStyle='rgba(255,255,255,.85)';g.fill();g.lineWidth=3;g.stroke()}return}
+ const{OW,OH,M,CW,CH}=sd.w,k=Math.min(W/OW,H/OH),ox=(W-OW*k)/2,oy=(H-OH*k)/2;view={k,ox,oy};
+ g.imageSmoothingQuality='high';g.drawImage(sd.wc,ox,oy,OW*k,OH*k);const X=v=>ox+v*k,Y=v=>oy+v*k;
+ g.lineWidth=1;g.strokeStyle='rgba(255,255,255,.55)';g.strokeRect(X(M),Y(M),CW*k,CH*k);
+ const z=sd.an.z;sd.an.corners.forEach((o,i)=>{const rt=i===1||i===2,bt=i>=2;g.strokeStyle=o.sev<0.3?good:o.sev<0.9?warn:bad;g.lineWidth=2;g.strokeRect(X(rt?M+CW-z:M),Y(bt?M+CH-z:M),z*k,z*k)});
+ const I=sd.inner,xl=M+I[3].d,xr=M+CW-I[1].d,yt=M+I[0].d,yb=M+CH-I[2].d;
+ const ln=(x1,y1,x2,y2,ok)=>{g.setLineDash([7,5]);g.lineWidth=2;g.strokeStyle='rgba(0,0,0,.55)';g.beginPath();g.moveTo(X(x1),Y(y1));g.lineTo(X(x2),Y(y2));g.stroke();g.strokeStyle=ok?acc:warn;g.lineWidth=1.5;g.stroke();g.setLineDash([]);const mx=X((x1+x2)/2),my=Y((y1+y2)/2);g.beginPath();g.arc(mx,my,6,0,7);g.fillStyle=ok?acc:warn;g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke()};
+ ln(xl,M,xl,M+CH,I[3].ok||!I[3].auto);ln(xr,M,xr,M+CH,I[1].ok||!I[1].auto);ln(M,yt,M+CW,yt,I[0].ok||!I[0].auto);ln(M,yb,M+CW,yb,I[2].ok||!I[2].auto)}
+function pos(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+cv.addEventListener('pointerdown',e=>{const sd=S[S.side];if(!sd||!view)return;if(S.mode==='view'&&e.pointerType!=='mouse')return;const[x,y]=pos(e);
+ if(view.edges){let bi=-1,bd=28;sd.quad.forEach((p,i)=>{const d=Math.hypot(view.ox+p[0]*view.k-x,view.oy+p[1]*view.k-y);if(d<bd){bd=d;bi=i}});if(bi>=0){drag={t:'q',i:bi};cv.setPointerCapture(e.pointerId);e.preventDefault()}return}
+ const{M,CW,CH}=sd.w,I=sd.inner,u=(x-view.ox)/view.k,v=(y-view.oy)/view.k,cand=[[3,Math.abs(u-(M+I[3].d))],[1,Math.abs(u-(M+CW-I[1].d))],[0,Math.abs(v-(M+I[0].d))],[2,Math.abs(v-(M+CH-I[2].d))]];
+ cand.sort((a,b)=>a[1]-b[1]);if(cand[0][1]*view.k<16&&u>M-20&&u<M+CW+20&&v>M-20&&v<M+CH+20){drag={t:'i',s:cand[0][0]};cv.setPointerCapture(e.pointerId);e.preventDefault()}});
+let raf=0;
+cv.addEventListener('pointermove',e=>{const sd=S[S.side];if(!view||!sd)return;const[x,y]=pos(e);
+ if(!drag){if(e.pointerType==='mouse'&&!view.edges){const{M,CW,CH}=sd.w,I=sd.inner,u=(x-view.ox)/view.k,v=(y-view.oy)/view.k;const nearX=Math.min(Math.abs(u-(M+I[3].d)),Math.abs(u-(M+CW-I[1].d)))*view.k<16,nearY=Math.min(Math.abs(v-(M+I[0].d)),Math.abs(v-(M+CH-I[2].d)))*view.k<16;cv.style.cursor=nearX?'ew-resize':nearY?'ns-resize':'default'}return}
+ if(drag.t==='q'){sd.quad[drag.i]=[clamp((x-view.ox)/view.k,0,sd.src.width-1),clamp((y-view.oy)/view.k,0,sd.src.height-1)]}
+ else{const{M,CW,CH}=sd.w,u=(x-view.ox)/view.k,v=(y-view.oy)/view.k,s=drag.s,mx=(s%2===0?CH:CW)*0.4;let d=s===3?u-M:s===1?M+CW-u:s===0?v-M:M+CH-v;sd.inner[s]={...sd.inner[s],d:clamp(d,1,mx),auto:false,ok:true}}
+ if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();if(drag&&drag.t==='i')renderResults()})});
+const endDrag=()=>{if(drag&&drag.t==='i')renderAll();drag=null};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+new ResizeObserver(()=>draw()).observe(stage);
+new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});
+
+// A phone screenshot of a photo (eBay's viewer, a listing page): find the photo inside the flat white or black screen
+// around it. Returns a cropped canvas, or null when it isn't a screenshot or nothing needs trimming.
+function trimShot(src){
+ const W=src.width,H=src.height;if(H/W<1.6&&W/H<1.6)return null;
+ const sc=Math.min(1,480/Math.max(W,H)),w=Math.max(8,Math.round(W*sc)),h=Math.max(8,Math.round(H*sc)),c=mk(w,h),g=cx2(c);g.drawImage(src,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
+ const lum=i=>0.299*d[i]+0.587*d[i+1]+0.114*d[i+2],flat=(s,s2,n)=>{const m=s/n,v=Math.sqrt(Math.max(0,s2/n-m*m));return v<3.5&&(m>238||m<22)};
+ const fr=new Uint8Array(h);for(let y=0;y<h;y++){let s=0,s2=0;for(let x=0;x<w;x++){const v=lum((y*w+x)*4);s+=v;s2+=v*v}fr[y]=flat(s,s2,w)?1:0}
+ let bs=-1,bl=0,cs=-1;for(let y=0;y<=h;y++){if(y<h&&!fr[y]){if(cs<0)cs=y}else if(cs>=0){if(y-cs>bl){bl=y-cs;bs=cs}cs=-1}}
+ if(bs<0||bl<0.18*h||bl>0.92*h)return null;
+ // keep a little of the plain screen around the photo: it reads as background if the card fills the photo
+ const pad=Math.round(0.03*h);let y0=bs,y1=bs+bl;for(let k=0;k<pad&&y0>0&&fr[y0-1];k++)y0--;for(let k=0;k<pad&&y1<h&&fr[y1];k++)y1++;
+ const fc=new Uint8Array(w);for(let x=0;x<w;x++){let s=0,s2=0;for(let y=bs;y<bs+bl;y++){const v=lum((y*w+x)*4);s+=v;s2+=v*v}fc[x]=flat(s,s2,bl)?1:0}
+ let x0=0,x1=w;while(x0<x1-1&&fc[x0])x0++;while(x1>x0+1&&fc[x1-1])x1--;
+ const X0=Math.max(0,Math.floor(x0/sc)),Y0=Math.max(0,Math.floor(y0/sc)),X1=Math.min(W,Math.ceil(x1/sc)),Y1=Math.min(H,Math.ceil(y1/sc));
+ if((X1-X0)*(Y1-Y0)>0.9*W*H||X1-X0<40||Y1-Y0<40)return null;
+ const out=mk(X1-X0,Y1-Y0);cx2(out).drawImage(src,X0,Y0,X1-X0,Y1-Y0,0,0,X1-X0,Y1-Y0);return out}
+async function loadSide(which,file,fromCard){busy(true);toast('');await tick();
+ try{const url=URL.createObjectURL(file);const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('decode'));i.src=url});
+  const sc=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight));let src=mk(Math.round(im.naturalWidth*sc),Math.round(im.naturalHeight*sc));cx2(src).drawImage(im,0,0,src.width,src.height);URL.revokeObjectURL(url);
+  const trimmed=trimShot(src);if(trimmed)src=trimmed;
+  if(S.sample){S.sample=false;S.front=null;S.back=null;$('#sampleNote').hidden=true;S.name=''}
+  S.ai=null;$('#aiOut').textContent='';const sd=build(which,src,{noTight:!!trimmed});S[which]=sd;if(!EMBED&&(which==='front'||!S.name))S.name=(file.name||'').replace(/\.[a-z0-9]+$/i,'');if(EMBED&&!fromCard)pgNew[which]=file;S.side=which;
+  if(sd.full&&sd.how==='tight')toast('This photo is already cropped to the card, so the photo\'s edges are used as the card\'s edges. If the crop trimmed any border, centering will be off: use the original photo, or press Adjust card edges.');
+  else if(sd.full)toast('Couldn\'t find the card\'s edges against the background, so the whole photo is used as the card. If that\'s wrong, press Adjust card edges, or reshoot on a dark, plain surface.');
+  else if(sd.cut)toast('Part of the card runs off the edge of the photo, so centering can\'t be measured and the cut-off side can\'t be checked. Retake with the whole card in frame and a little background showing on every side.');
+  else if(sd.an.inner.some(x=>!x.ok))toast('One or more inner print edges weren\'t found (common on full-art or borderless cards). Press Move centering guides and drag the orange lines onto the print frame.');
+  else if(sd.holder)toast('Found the card inside its sleeve or holder and measured the card, not the plastic. If the outline is off, press Adjust card edges.');
+  else if(trimmed)toast('This looks like a phone screenshot, so the screen around the photo was trimmed off.');
+ }catch(err){toast('Couldn\'t read that image. If it\'s a HEIC photo, export it as JPEG or PNG and try again.')}
+ busy(false);setMode('view');renderAll()}
+$('#file').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;if(fs.length>=2){await loadSide('front',fs[0]);await loadSide('back',fs[1]);setSide('front')}else await loadSide(S.side,fs[0])});
+stage.addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('over')});stage.addEventListener('dragleave',()=>stage.classList.remove('over'));
+stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('over');const f=[...(e.dataTransfer?.files||[])].find(x=>x.type.startsWith('image/'));if(f)loadSide(S.side,f)});
+function setSide(s){S.side=s;$('#tFront').classList.toggle('on',s==='front');$('#tBack').classList.toggle('on',s==='back');$('#tFront').setAttribute('aria-selected',s==='front');$('#tBack').setAttribute('aria-selected',s==='back');
+ $('#addLbl').textContent=(S[s]&&!S.sample?'Replace ':'Add ')+s+' photo';$('#dropT').textContent='Add a photo of the '+s;if(S.mode==='edges')setMode('view');sizeStage();draw()}
+$('#tFront').onclick=()=>setSide('front');$('#tBack').onclick=()=>setSide('back');
+$('#bGuides').onclick=()=>{if(!S[S.side])return;setMode(S.mode==='guides'?'view':'guides')};
+$('#bEdges').onclick=async()=>{const sd=S[S.side];if(!sd)return;if(S.mode!=='edges'){setMode('edges');return}busy(true);await tick();rewarp(sd,sd.quad);S.ai=null;busy(false);setMode('view');renderAll()};
+$('#bReset').onclick=async()=>{const sd=S[S.side];if(!sd)return;if(S.mode==='edges'){sd.quad=sd.autoQuad.map(p=>p.slice());draw();return}
+ if(sd.manualQuad){busy(true);await tick();sd.quad=sd.autoQuad.map(p=>p.slice());finish(sd);sd.manualQuad=false;sd.q=quality(sd);busy(false)}else sd.inner=sd.an.inner.map(x=>({...x}));renderAll()};
+
+function rangeOf(Sf){return[pick(Sf,.85),pick(Sf,.5),pick(Sf,.15)]}
+const rtxt=r=>r[0]===r[2]?fmt(r[1]):`${fmt(r[0])}–${fmt(r[2])}`;
+function bestCent(c,which){let best=1;for(const g of GR)if(pass(g,c.lr,which)>=0.5&&pass(g,c.tb,which)>=0.5)best=g;return best}
+function renderResults(){
+ const R=result();S.last=R;
+ $('#gLo').textContent=fmt(R.lo);$('#gMid').textContent=fmt(R.mid);$('#gHi').textContent=fmt(R.hi);
+ $('#nLo').textContent=NAME[R.lo];$('#nMid').textContent=NAME[R.mid];$('#nHi').textContent=NAME[R.hi];
+ const cp=Math.round(R.conf*100),cl=R.conf>=0.72?'High':R.conf>=0.5?'Medium':'Low';$('#confV').textContent=`${cp}% · ${cl}`;$('#confBar').style.width=cp+'%';
+ $('#confWhy').textContent=`Photo quality ${Math.round(R.q*100)}/100 · ${S.back?'front and back':'front only'} · ${S.checks.size?'your checklist':'no checklist yet'} · ${S.ai?'Claude inspection':'no AI inspection'}`;
+ $('#labName').textContent=S.sample?'Sample card':(S.name||'Your card');
+ const maxP=Math.max(...GR.map(g=>R.P[g]),0.01);
+ const pf=v=>v<0.005?'<1%':Math.round(v*100)+'%';$('#pTop').textContent=`PSA 10: ${pf(R.P[10])} · 9 or better: ${pf(R.St[9])}`;
+ $('#probs').innerHTML=[...GR].reverse().map(g=>`<div class="pr${g===R.mid?' m':''}${g>=R.lo&&g<=R.hi?' in':''}"><span class="g">${fmt(g)}</span><span class="n">${NAME[g]}</span><span class="bar2"><i style="width:${(R.P[g]/maxP*100).toFixed(1)}%"></i></span><span class="v">${R.P[g]<0.005?'<1':Math.round(R.P[g]*100)}%</span></div>`).join('');
+ const up=GR[GR.indexOf(R.mid)+1];
+ if(up){$('#drvH').textContent=`What's holding it back from a ${fmt(up)}`;const ds=R.F.filter(f=>f.S[up]<0.93).sort((a,b)=>a.S[up]-b.S[up]).slice(0,4);
+  $('#drivers').innerHTML=ds.length?ds.map(f=>`<li><span>${esc(f.chk?'Your check: '+f.l.charAt(0).toLowerCase()+f.l.slice(1):f.l)}</span><b>${Math.round(f.S[up]*100)}% allow a ${fmt(up)}</b></li>`).join(''):'<li><span>Nothing stands out. The gap is general uncertainty.</span></li>'}
+ else{$('#drvH').textContent='Gem Mint is the most likely outcome';$('#drivers').innerHTML='<li><span>Every factor looks strong in these photos. Check the surface in hand before sending.</span></li>'}
+ const oc=$('#oc');if(R.midNoC-R.mid>=2){oc.hidden=false;oc.textContent=`Centering is the main drag. PSA may instead grade it on its other merits and add a qualifier, which here would be about a PSA ${fmt(R.midNoC)} (OC). Qualified grades usually sell for less.`}else oc.hidden=true}
+function renderFactors(){
+ const R=S.last||result(),fs=k=>R.F.find(f=>f.k===k),out=[];
+ // centering
+ const cRow=(sd,which)=>{if(!sd)return`<div class="face">${which==='front'?'Front':'Back'}</div><div style="grid-column:span 2" class="muted">No photo yet</div>`;const c=centering(sd);const g=bestCent(c,which);
+  const ax=(ok,v,lab,side,des)=>ok?`<div><b>${Math.round(v)}/${Math.round(100-v)}</b><span>${lab}</span><span>${side} border wider${des?' · from design symmetry':''}</span></div>`:`<div><b>—</b><span>${lab}</span><span class="t-warn">not measured</span></div>`;
+  const note=c.ok?`Meets the PSA ${fmt(g)} limit · ±${Math.max(c.sLR,c.sTB).toFixed(1)} points${c.manual?' · guides moved by you':''}${c.dLR||c.dTB?' · ornate border: read from the design, so treat as approximate':''}`:`<span class="t-warn">${!c.okLR&&!c.okTB?'No plain border found (common on chrome, foil and full-art cards).':`${c.okLR?'Top/bottom':'Left/right'} could not be read from this design.`} Press Move centering guides and drag the orange lines onto the same printed frame line on each side.</span>`;
+  return`<div class="face">${which==='front'?'Front':'Back'}</div>${ax(c.okLR,c.lr,'left / right',c.lrSide,c.dLR)}${ax(c.okTB,c.tb,'top / bottom',c.tbSide,c.dTB)}<div></div><div style="grid-column:span 2" class="muted">${note}</div>`};
+ const fr=fs('cf'),br=fs('cb'),cr=fr?rangeOf(combine([fr,br])):rangeOf(br.S);
+ out.push(`<article class="card"><div class="top"><h3>Centering</h3><span class="rng">${rtxt(cr)}</span></div><div class="cent">${cRow(S.front,'front')}${cRow(S.back,'back')}</div></article>`);
+ // corners
+ const names=['Top left','Top right','Bottom right','Bottom left'],thumbs=[],lightB=[],lowRW=['front','back'].filter(w=>S[w]&&S[w].an.rw<0.6);
+ for(const w of['front','back']){const sd=S[w];if(!sd)continue;if(!sd.an.wfOK)lightB.push(w);thumbs.push(`<div><p class="muted" style="margin:0 0 6px;font-weight:600">${w==='front'?'Front':'Back'}</p><div class="thumbs">${[0,1,3,2].map(i=>{const o=sd.an.corners[i];return`<figure><canvas data-s="${w}" data-c="${i}" width="160" height="160" aria-label="${w} ${names[i]} corner"></canvas><figcaption class="${sevCls(o.sev*sd.an.rw)}">${sevTxt(o.sev*sd.an.rw)}</figcaption></figure>`}).join('')}</div></div>`)}
+ out.push(`<article class="card"><div class="top"><h3>Corners</h3><span class="rng">${rtxt(rangeOf(fs('co').S))}</span></div><div class="cgrid">${thumbs.join('')}</div><p class="muted">Zoomed from your photo and laid out like the card. Look for white specks, soft tips or dings.${lightB.length?` The ${lightB.join(' and ')} border is light, so white wear is hard to see there: check it in hand.`:''}${lowRW.length?` Wear readings on the ${lowRW.join(' and ')} are low-confidence (${lowRW.map(w=>S[w].an.shiny?'chrome/foil border':'low contrast or soft photo').join(', ')}), so they count for less. Check corners under a loupe and tick what you see below.`:''}</p></article>`);
+ // edges
+ const eNames=['Top','Right','Bottom','Left'];let rows='';
+ for(const w of['front','back']){const sd=S[w];if(!sd)continue;const rw=sd.an.rw!=null?sd.an.rw:1;rows+=sd.an.edges.map((o0,i)=>{const o={...o0,sev:o0.sev*rw},lc=rw<0.6&&o0.sev>=0.3?' (low confidence)':'';const why=o.sev<0.3?(lc?'Probably clean'+lc:'Clean'):o.sD>=o.sW&&o.sD>=o.sC?`Nick about ${(o.depth*0.63).toFixed(1)} mm deep`:o.sC>=o.sW?'Uneven outline':'White wear';return`<tr><td>${w==='front'?'Front':'Back'} · ${eNames[i]}</td><td class="${sevCls(o.sev)}">${why}${o.sev>=0.3?lc:''}</td></tr>`}).join('')}
+ out.push(`<article class="card"><div class="top"><h3>Edges</h3><span class="rng">${rtxt(rangeOf(fs('ed').S))}</span></div><table class="kv"><tbody>${rows}</tbody></table></article>`);
+ // surface
+ const sdF=S.front,gl=sdF?(sdF.an.glare*100).toFixed(1):'–',ai=S.ai&&S.ai.surface;
+ out.push(`<article class="card"><div class="top"><h3>Surface</h3><span class="rng">${rtxt(rangeOf(fs('su').S))}</span></div><p class="muted">A flat photo can't reliably show fine scratches, print lines or dents. This range comes from the card's history${S.checks.size?', your checklist':''}${ai?' and Claude\'s inspection':''}.</p>${ai&&ai.notes?`<p style="margin:0;font-size:15px">${esc(ai.notes)}</p>`:''}<table class="kv"><tbody><tr><td>Glare on the front</td><td>${gl}%</td></tr><tr><td>Surface checks ticked</td><td>${CHECKS.filter(c=>c.f==='su'&&S.checks.has(c.id)).length}</td></tr></tbody></table></article>`);
+ // photo quality
+ const qs=['front','back'].filter(w=>S[w]),qc=v=>v>=0.75?'t-good':v>=0.5?'t-warn':'t-bad';let qh='';
+ if(qs.length){qh=`<table class="kv"><thead><tr><td></td>${qs.map(w=>`<td style="text-align:right;color:var(--mute)">${w==='front'?'Front':'Back'}</td>`).join('')}</tr></thead><tbody>`+S[qs[0]].q.parts.map((p,i)=>`<tr><td>${p[0]}</td>${qs.map(w=>{const x=S[w].q.parts[i];return`<td class="${qc(x[1])}" title="${esc(x[2])}">${Math.round(x[1]*100)}</td>`}).join('')}</tr>`).join('')+`<tr><td><b>Overall</b></td>${qs.map(w=>`<td><b>${Math.round(S[w].q.score*100)}</b></td>`).join('')}</tr></tbody></table>`;
+  let worst=null;for(const w of qs)for(const x of S[w].q.parts)if(!worst||x[1]<worst[1])worst=x;
+  const fix={Resolution:'Move closer so the card fills more of the frame.',Sharpness:'Hold steady, tap to focus on the card, and use more light.',Glare:'Move the lamp off to the side or diffuse it.','Straight on':'Hold the phone flat, directly above the card.',Background:'Use a dark, plain, matte surface.','Edge detection':'Use Adjust card edges to place the corners yourself.'};
+  qh+=worst&&worst[1]<0.85?`<p class="muted">Weakest: ${esc(worst[0].toLowerCase())}, ${esc(worst[2].toLowerCase())}. ${fix[worst[0]]||''}</p>`:'<p class="muted">Good photos. Nothing to fix.</p>'}
+ out.push(`<article class="card"><div class="top"><h3>Photo quality</h3><span class="rng">${Math.round(R.q*100)}/100</span></div>${qh||'<p class="muted">No photos yet.</p>'}</article>`);
+ $('#fgrid').innerHTML=out.join('');
+ document.querySelectorAll('#fgrid canvas[data-s]').forEach(c=>{const sd=S[c.dataset.s],i=+c.dataset.c,{M,CW,CH}=sd.w,z=sd.an.z,sz=Math.round(z*1.2),pad=Math.round(z*0.3),rt=i===1||i===2,bt=i>=2,x=rt?M+CW-sz+pad:M-pad,y=bt?M+CH-sz+pad:M-pad;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(sd.wc,x,y,sz,sz,0,0,160,160)})}
+function renderChecks(){const groups=[...new Set(CHECKS.map(c=>c.g))];$('#checks').innerHTML=groups.map(gp=>`<fieldset><legend>${gp}</legend>${CHECKS.filter(c=>c.g===gp).map(c=>`<label class="chk"><input type="checkbox" data-id="${c.id}"${S.checks.has(c.id)?' checked':''}><span>${esc(c.t)}</span></label>`).join('')}</fieldset>`).join('')}
+$('#checks').addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;e.target.checked?S.checks.add(id):S.checks.delete(id);renderAll()});
+$('#hist').value=S.history;$('#hist').onchange=e=>{S.history=e.target.value;store.set('history',S.history);renderAll()};
+$('#std').value=String(S.std);$('#std').onchange=e=>{S.std=+e.target.value;store.set('std',S.std);renderAll()};
+function renderAll(){renderResults();renderFactors();setSide(S.side)}
+
+function reportText(){const R=S.last||result(),L=[];
+ L.push(`Pre-grade estimate on the PSA scale: Low ${fmt(R.lo)} / Mid ${fmt(R.mid)} (${NAME[R.mid]}) / High ${fmt(R.hi)}`);
+ L.push(`Confidence ${Math.round(R.conf*100)}% · PSA 10 chance ${Math.round(R.P[10]*100)}% · 9 or better ${Math.round(R.St[9]*100)}% · 8 or better ${Math.round(R.St[8]*100)}%`);
+ for(const w of['front','back']){const sd=S[w];if(!sd)continue;const c=centering(sd);L.push(`${w==='front'?'Front':'Back'} centering: L/R ${c.okLR?`${Math.round(c.lr)}/${Math.round(100-c.lr)}${c.dLR?' (design-based)':''}`:'not measured'}, T/B ${c.okTB?`${Math.round(c.tb)}/${Math.round(100-c.tb)}${c.dTB?' (design-based)':''}`:'not measured'}`);
+  L.push(`${w==='front'?'Front':'Back'} corners: ${sd.an.corners.map((o,i)=>['TL','TR','BR','BL'][i]+' '+sevTxt(o.sev*sd.an.rw)).join(', ')} · edges: ${sd.an.edges.map((o,i)=>['Top','Right','Bottom','Left'][i]+' '+sevTxt(o.sev*sd.an.rw)).join(', ')}${sd.an.rw<0.6?' (wear readings low-confidence)':''} · photo ${Math.round(sd.q.score*100)}/100`)}
+ for(const k of['co','ed','su']){const f=R.F.find(x=>x.k===k);L.push(`${f.l} allow: ${rtxt(rangeOf(f.S))}`)}
+ const ch=CHECKS.filter(c=>S.checks.has(c.id)).map(c=>c.t);if(ch.length)L.push('Checklist: '+ch.join('; '));
+ if(S.ai&&S.ai.summary)L.push('Claude inspection: '+S.ai.summary);
+ if(R.midNoC-R.mid>=2)L.push(`Possible qualified grade: PSA ${fmt(R.midNoC)} (OC)`);
+ L.push('Estimate from photos, not a PSA grade.');return L.join('\n')}
+$('#bCopy').onclick=async()=>{const t=reportText();try{await navigator.clipboard.writeText(t);$('#copyMsg').textContent='Copied.';$('#copyWrap').hidden=true}catch(e){$('#copyBox').value=t;$('#copyWrap').hidden=false;$('#copyBox').focus();$('#copyBox').select();$('#copyMsg').textContent='Select the text below and copy it.'}};
+
+/* ---------- Claude inspection ---------- */
+let sample=null,aiMax=0,ctl=null;
+function toBlob(c,q){return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',q||0.9))}
+function scaled(src,maxS){const k=Math.min(1,maxS/Math.max(src.width,src.height)),c=mk(Math.round(src.width*k),Math.round(src.height*k));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
+function montage(sd){const{M,CW,CH}=sd.w,z=Math.round(sd.an.z*1.6),c=mk(640,640),g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,640,640);
+ [[M-12,M-12],[M+CW-z+12,M-12],[M-12,M+CH-z+12],[M+CW-z+12,M+CH-z+12]].forEach(([x,y],i)=>g.drawImage(sd.wc,x,y,z,z,(i%2)*322,(i>>1)*322,318,318));return c}
+function aiPrompt(list){const lines=[];for(const w of['front','back']){const sd=S[w];if(!sd)continue;const c=centering(sd);lines.push(`${w} L/R ${c.okLR?Math.round(c.lr)+'/'+Math.round(100-c.lr):'not measured'}, T/B ${c.okTB?Math.round(c.tb)+'/'+Math.round(100-c.tb):'not measured'}`)}
+ return`You are pre-screening a trading card before it is sent to PSA for grading. The images are, in order:
+${list.map((s,i)=>`${i+1}. ${s}`).join('\n')}
+Centering was measured separately (${lines.join('; ')}). Do not grade centering.
+
+Judge CORNERS, EDGES and SURFACE against PSA's standards:
+10: four perfectly sharp corners, no edge wear, full gloss, no surface flaws (a slight factory print flaw is allowed).
+9: only one minor flaw, such as a tiny white spot on a corner, a very slight wax stain on the back, or a minor print flaw.
+8: slight fraying at one or two corners or a minor print flaw; looks Mint at first glance.
+7: slight fraying on some corners, slight surface wear on close inspection, most gloss kept.
+6: slightly graduated corner fraying, a very light scratch, very slight edge notching, some gloss loss.
+5: very minor corner rounding, minor edge chipping, several light scratches.
+4: slightly rounded corners, light scuffing or scratches, a light crease possible.
+3: some corner rounding, noticeable edge wear, a crease possible.
+2: accelerated corner rounding, obvious surface wear, several creases.
+1: extreme wear, heavy creasing, tears, missing pieces or heavy staining.
+On cards with dark or colored borders, white specks along edges and corner tips are wear. A thin strip of background shows around each flattened card: ignore it. If a mark could be glare, reflection or photo noise, say so and lower your confidence rather than the grade. Photos hide fine scratches and dents, so give surface a confidence above 0.7 only for a sharp, glare-free photo.
+
+Reply with only JSON in this shape:
+{"corners":{"grade":9,"confidence":0.6,"notes":"short"},"edges":{"grade":9,"confidence":0.6,"notes":"short"},"surface":{"grade":9,"confidence":0.4,"notes":"short"},"defects":[{"side":"front","where":"top-right corner","what":"whitening","severity":"minor"}],"photo_issues":["short"],"summary":"one or two sentences for the owner"}
+grade is 1 to 10 (half points allowed); confidence is 0 to 1; severity is minor, moderate or major.`}
+function showAI(a){const o=$('#aiOut');o.textContent='';const add=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;o.appendChild(e);return e};
+ if(a.summary)add('p',a.summary);
+ const t=document.createElement('table');t.className='kv';const tb=document.createElement('tbody');t.appendChild(tb);
+ for(const[k,l]of[['corners','Corners'],['edges','Edges'],['surface','Surface']]){const x=a[k];if(!x)continue;const tr=document.createElement('tr'),a1=document.createElement('td'),a2=document.createElement('td');a1.textContent=`${l}${x.notes?': '+x.notes:''}`;a1.style.textAlign='left';a2.textContent=`${x.grade} · ${Math.round(clamp(+x.confidence||0,0,1)*100)}% sure`;tr.append(a1,a2);tb.appendChild(tr)}
+ o.appendChild(t);
+ if(Array.isArray(a.defects)&&a.defects.length){add('p','Spotted:').style.margin='10px 0 0';const ul=document.createElement('ul');for(const d of a.defects.slice(0,12)){const li=document.createElement('li');li.textContent=[d.side,d.where,d.what,d.severity].filter(Boolean).map(String).join(' · ');ul.appendChild(li)}o.appendChild(ul)}
+ if(Array.isArray(a.photo_issues)&&a.photo_issues.length)add('p','Photo notes: '+a.photo_issues.slice(0,4).map(String).join('; '),'small')}
+$('#bAI').onclick=async()=>{if(!sample||!S.front)return;const btn=$('#bAI'),out=$('#aiOut');btn.disabled=true;$('#bStop').hidden=false;out.textContent='Thinking… this can take up to a minute.';
+ try{const imgs=[],list=[];const push=async(c,txt)=>{if(imgs.length>=aiMax)return;imgs.push(await toBlob(c));list.push(txt)};
+  await push(scaled(S.front.wc,1400),'Front of the card, flattened, with a thin strip of background around it.');
+  if(S.back)await push(scaled(S.back.wc,1400),'Back of the card, flattened, same framing.');
+  await push(montage(S.front),'Front corners zoomed in, laid out top-left, top-right / bottom-left, bottom-right.');
+  if(S.back)await push(montage(S.back),'Back corners zoomed in, same layout as seen from the back.');
+  ctl=new AbortController();
+  const a=await sample.json(aiPrompt(list),{images:imgs,signal:ctl.signal,modelTier:'default'});
+  if(!a||typeof a!=='object')throw{code:'invalid_json'};
+  const ok=k=>a[k]&&typeof a[k]==='object'&&isFinite(+a[k].grade);for(const k of['corners','edges','surface'])if(ok(k))a[k].grade=clamp(+a[k].grade,1,10);else delete a[k];
+  S.ai={corners:a.corners,edges:a.edges,surface:a.surface,defects:a.defects,photo_issues:a.photo_issues,summary:typeof a.summary==='string'?a.summary:''};showAI(S.ai);renderResults();renderFactors()}
+ catch(e){const code=e&&e.code;if(code==='cancelled')out.textContent='';else if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable'].includes(code)){$('#aiBox').hidden=true}
+  else out.textContent=code==='rate_limited'?'Claude is busy or you\'ve hit a usage limit. Try again later.':code==='invalid_json'?'Claude\'s answer couldn\'t be read. Try again.':code==='image_rejected'?'The images couldn\'t be sent. Try smaller photos.':'Something went wrong reaching Claude. Try again.'}
+ finally{btn.disabled=false;$('#bStop').hidden=true;ctl=null}};
+$('#bStop').onclick=()=>ctl&&ctl.abort();
+(async()=>{try{if(EMBED||!window.claude||!claude.use)return;const s=await claude.use('sample');if(!s)return;const lim=await s.limits().catch(()=>null);if(!lim||!lim.images)return;sample=s;aiMax=Math.max(1,Math.min(4,lim.images.maxCount||1));$('#aiBox').hidden=false}catch(e){}})();
+
+window.__pg={S,genSample,build,rewarp,result,centering,factors,combine,detect,trimShot};
+renderChecks();
+if(!EMBED)(async()=>{busy(true);await tick();try{S.front=build('front',genSample('front'));S.back=build('back',genSample('back'));}catch(e){toast('The sample card failed to load. Add your own photo to start.');console.error(e)}busy(false);renderAll()})();
+else{
+ // Toploader opens this page in a frame: it sends the card's photos, lends its Claude access, and keeps the result.
+ document.body.classList.add('embed');S.sample=false;S.name='Your card';busy(true);
+ const post=m=>{try{window.parent.postMessage(m,'*')}catch(e){}};
+ const pend=new Map();let seq=0;
+ const proxy={limits:async()=>({images:{maxCount:aiMax}}),json:(prompt,o={})=>new Promise((res,rej)=>{const id=++seq;pend.set(id,{res,rej});post({type:'pg:ai',id,prompt:String(prompt),images:o.images||[]});
+  if(o.signal)o.signal.addEventListener('abort',()=>{if(!pend.has(id))return;pend.delete(id);post({type:'pg:ai-cancel',id});rej({code:'cancelled'})},{once:true})})};
+ const msg=t=>{const e=$('#eMsg');e.textContent=t||'';e.hidden=!t};
+ let saveLabel='';const syncSave=()=>{$('#eSave').disabled=!S.front;$('#eSave').textContent=saveLabel||(pgNew.front||pgNew.back?'Save with new photos':'Save to card')};
+ const r3=v=>Math.round((+v||0)*1000)/1000;
+ const cen=c=>c?{lr:+(+c.lr).toFixed(1),tb:+(+c.tb).toFixed(1),okLR:!!c.okLR,okTB:!!c.okTB}:null;
+ $('#eClose').onclick=()=>post({type:'pg:close'});
+ $('#eSave').onclick=()=>{if(!S.front)return;const R=result(),P=R.P;let p7=0;for(const g of GR)if(g<8)p7+=P[g]||0;
+  $('#eSave').disabled=true;msg('Saving…');
+  post({type:'pg:save',result:{lo:R.lo,mid:R.mid,hi:R.hi,conf:r3(R.conf),odds:{'10':r3(P[10]),'9':r3(P[9]),'8':r3(P[8]),'7':r3(p7)},
+   front:cen(centering(S.front)),back:S.back?cen(centering(S.back)):null,history:S.history,checks:[...S.checks],
+   drivers:[...document.querySelectorAll('#drivers li')].slice(0,3).map(li=>[...li.children].map(x=>x.textContent.trim()).filter(Boolean).join(': ')||li.textContent.trim()).filter(Boolean),ai:S.ai&&S.ai.summary?String(S.ai.summary):''},
+   photos:{front:pgNew.front,back:pgNew.back}})};
+ window.addEventListener('message',async e=>{if(e.source!==window.parent)return;const m=e.data||{};
+  if(m.type==='pg:init'){
+   if(m.theme==='dark'||m.theme==='light')document.documentElement.setAttribute('data-theme',m.theme);
+   S.name=String(m.title||'Your card').slice(0,120);$('#eName').textContent=S.name;saveLabel=String(m.saveLabel||'').slice(0,40);
+   if(m.history&&PRIOR[m.history]){S.history=m.history;$('#hist').value=m.history}
+   if(m.ai){sample=proxy;aiMax=Math.max(1,Math.min(4,+m.ai.max||1));$('#aiBox').hidden=false}
+   busy(false);
+   if(m.front)await loadSide('front',m.front,true);
+   if(m.back)await loadSide('back',m.back,true);
+   setSide('front');renderAll();syncSave();
+   msg(!m.front?'This card has no photo yet. Add the front, then the back.':!m.back?'Scanning the front photo. Add a back photo for a fuller read: PSA grades the back too.':'');
+  }else if(m.type==='pg:ai-res'){const p=pend.get(m.id);if(!p)return;pend.delete(m.id);if(m.error)p.rej(m.error);else p.res(m.result)}
+  else if(m.type==='pg:error'){msg(String(m.text||'Could not save.'));syncSave()}
+ });
+ const fileIn=$('#file');fileIn.addEventListener('change',()=>setTimeout(syncSave,0));
+ const obs=new MutationObserver(syncSave);obs.observe($('#busy'),{attributes:true});
+ post({type:'pg:ready'});
+}
+}
+</script>
+</body>
+</html>
